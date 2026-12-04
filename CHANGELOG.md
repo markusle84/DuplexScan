@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt.
 
+## [0.1.2] - 2026-12-04
+
+### Geändert
+
+- Zeitzone im Container (tzdata) für lokale Dateinamen ergänzt. Hinweise zu veröffentlichten Ports in den Einstellungen. Aufträge mit fehlender letzter Rückseite werden angehalten.
+
 ## [0.1.1] - 2026-12-04
 
 ### Geändert

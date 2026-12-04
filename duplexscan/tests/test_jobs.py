@@ -89,6 +89,18 @@ def test_mismatch_is_held(tmp_path: Path) -> None:
     assert job.status == "review"
 
 
+def test_missing_last_back_is_held(tmp_path: Path) -> None:
+    manager, store, _, paths = make_manager(tmp_path)
+    make_pdf(paths.inbox / "front" / "V1.pdf", ["F1", "F2", "F3"])
+    make_pdf(paths.inbox / "back" / "H1.pdf", ["B1", "B2"])
+
+    manager.try_pair()
+    job = wait_for(lambda: next((item for item in store.list() if item.status == "review"), None))
+    assert job.warning
+    assert "kein Gegenstück" in (job.warning or "")
+    assert job.status == "review"
+
+
 def test_single_sided_timeout_creates_review_job(tmp_path: Path) -> None:
     manager, store, settings, paths = make_manager(tmp_path)
     front = make_pdf(paths.inbox / "front" / "V1.pdf", ["F1"])

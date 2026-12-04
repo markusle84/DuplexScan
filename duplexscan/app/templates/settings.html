@@ -29,6 +29,7 @@
       <label class="field">
         <span>FTP-Port</span>
         <input type="number" name="ftp_port" value="{{ settings.ftp_port }}" min="1" max="65535">
+        <small>Muss im Add-on unter „Netzwerk“ veröffentlicht sein.</small>
       </label>
       <label class="field">
         <span>Passiv-Ports von</span>
@@ -37,6 +38,7 @@
       <label class="field">
         <span>Passiv-Ports bis</span>
         <input type="number" name="pasv_max_port" value="{{ settings.pasv_max_port }}" min="1" max="65535">
+        <small>Bereich muss ebenfalls veröffentlicht sein.</small>
       </label>
       <label class="field">
         <span>Passiv-Adresse (optional)</span>

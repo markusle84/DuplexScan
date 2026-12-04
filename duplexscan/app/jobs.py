@@ -237,6 +237,17 @@ class JobManager:
                 raise ValueError("Die PDFs enthalten keine Seiten.")
             pages, warning = build_sequence(front_count, back_count, reverse, rotate)
             analyze(front, back, pages, blank, suspicious)
+            if (
+                warning is None
+                and front_count == back_count + 1
+                and pages
+                and pages[-1].source == "front"
+                and pages[-1].classification != "blank"
+            ):
+                warning = (
+                    "Mehr Vorderseiten als Rückseiten – die letzte Vorderseite "
+                    "hat kein Gegenstück."
+                )
             job.pages = pages
             job.page_count_front = front_count
             job.page_count_back = back_count

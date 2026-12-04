@@ -11,7 +11,7 @@ import pymupdf
 
 from .config import Paths, Settings, save_settings
 from .models import Job, Page, utcnow
-from .notify import notify
+from .notify import dismiss, notify
 from .pipeline import analyze, assemble, build_sequence, make_output_path
 from .storage import JobStore
 
@@ -378,6 +378,7 @@ class JobManager:
             job.removed_pages = sum(1 for page in job.pages if not page.included)
             self.store.save(job)
         log.info("Auftrag %s gespeichert: %s", job.id, output)
+        dismiss(f"duplexscan_job_{job.id}")
         if self.paperless is not None and self.settings.paperless_enabled:
             self.paperless.enqueue(
                 job.id,
@@ -391,11 +392,7 @@ class JobManager:
             job = self.store.load(job_id)
             job.status = "discarded"
             self.store.save(job)
-        notify(
-            "DuplexScan",
-            f"Auftrag `{job_id}` wurde verworfen.",
-            f"duplexscan_job_{job_id}",
-        )
+        dismiss(f"duplexscan_job_{job_id}")
         return job
 
     # ------------------------------------------------------------------ Watch

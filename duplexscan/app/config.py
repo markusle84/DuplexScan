@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 APP_SLUG = "duplexscan"
 APP_NAME = "DuplexScan"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 
 
 @dataclass(frozen=True)

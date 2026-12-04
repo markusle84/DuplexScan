@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt.
 
+## [0.1.1] - 2026-12-04
+
+### Geändert
+
+- Persistente Benachrichtigungen werden nach dem Speichern oder Verwerfen automatisch entfernt. Auftragsseite aktualisiert sich während der Verarbeitung selbst.
+
 ## [0.1.0] - 2026-12-04
 
 ### Hinzugefügt

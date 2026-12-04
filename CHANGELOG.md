@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt.
 
+## [0.1.3] - 2026-12-04
+
+### Geändert
+
+- Sicherheitsnetz für FTP-Uploads, die erst nach dem Transfer umbenannt werden. Dateinamen-Präfix wird bereinigt.
+
 ## [0.1.2] - 2026-12-04
 
 ### Geändert

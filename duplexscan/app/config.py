@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -13,7 +14,7 @@ log = logging.getLogger(__name__)
 
 APP_SLUG = "duplexscan"
 APP_NAME = "DuplexScan"
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.1.3"
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,9 @@ class Settings:
             self.pasv_min_port, self.pasv_max_port = self.pasv_max_port, self.pasv_min_port
         self.pasv_address = (self.pasv_address or "").strip()
         self.output_dir = str(self.output_dir or "/share/scans")
-        self.filename_prefix = (self.filename_prefix or "scan").strip() or "scan"
+        prefix = (self.filename_prefix or "scan").strip()
+        prefix = re.sub(r"[^A-Za-z0-9_.-]+", "-", prefix).strip("-._")
+        self.filename_prefix = prefix or "scan"
         self.reverse_backs = bool(self.reverse_backs)
         self.rotate_backs = 180 if _as_int(self.rotate_backs, 0) % 360 == 180 else 0
         self.blank_threshold = _as_float(self.blank_threshold, 0.001, 0.0, 0.2)

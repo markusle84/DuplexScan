@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -187,6 +188,19 @@ def test_single_sided_save_does_not_calibrate(tmp_path: Path) -> None:
     saved = manager.save_review(held.id, reverse=True, rotate=0, calibrate=True)
     assert saved.status == "saved"
     assert settings.calibrated is False
+
+
+def test_sweep_picks_up_orphan_ftp_file(tmp_path: Path) -> None:
+    manager, _, _, paths = make_manager(tmp_path)
+    path = make_pdf(paths.ftp / "front" / "V1.pdf", ["F1"])
+    old = time.time() - 120
+    os.utime(path, (old, old))
+
+    manager._sweep_ftp()
+    assert path.exists()
+    manager._sweep_ftp()
+    assert not path.exists()
+    assert len(list((paths.inbox / "front").glob("*.pdf"))) == 1
 
 
 def test_discard(tmp_path: Path) -> None:

@@ -63,6 +63,7 @@ class JobManager:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._single_since: dict[str, float] = {}
+        self._ftp_seen: dict[str, tuple[int, float]] = {}
         self._last_cleanup = 0.0
         self._last_activity: str | None = None
 
@@ -411,10 +412,29 @@ class JobManager:
     def _watch(self) -> None:
         while not self._stop.wait(20):
             try:
+                self._sweep_ftp()
                 self._check_single_sided()
                 self._maybe_cleanup()
             except Exception:
                 log.exception("Hintergrundprüfung fehlgeschlagen")
+
+    def _sweep_ftp(self) -> None:
+        """Sicherheitsnetz für Clients, die nach dem Upload umbenennen."""
+        now = time.time()
+        for side in ("front", "back"):
+            for path in _pdfs(self.paths.ftp / side):
+                try:
+                    stat = path.stat()
+                except FileNotFoundError:
+                    continue
+                key = str(path)
+                previous = self._ftp_seen.get(key)
+                if previous and previous[0] == stat.st_size and now - stat.st_mtime > 60:
+                    self._ftp_seen.pop(key, None)
+                    log.info("FTP-Datei ohne Callback gefunden: %s", path)
+                    self.handle_ftp_file(path)
+                else:
+                    self._ftp_seen[key] = (stat.st_size, now)
 
     def _check_single_sided(self) -> None:
         timeout = self.settings.single_sided_timeout * 60

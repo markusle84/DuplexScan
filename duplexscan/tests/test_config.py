@@ -136,6 +136,7 @@ def test_normalize_keeps_values_sane() -> None:
         suspicious_threshold=0.0001,
         single_sided_timeout=-5,
         retention_days=-1,
+        filename_prefix="../evil name",
     )
     settings.normalize()
     assert settings.pasv_min_port == 30000
@@ -145,3 +146,4 @@ def test_normalize_keeps_values_sane() -> None:
     assert settings.suspicious_threshold == settings.blank_threshold
     assert settings.single_sided_timeout == 0
     assert settings.retention_days == 0
+    assert settings.filename_prefix == "evil-name"

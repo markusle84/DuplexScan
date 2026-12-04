@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from app.config import Paths, Settings, load_settings, public_settings, save_settings
+
+
+def make_paths(tmp_path: Path) -> Paths:
+    return Paths(data=tmp_path / "data", share=tmp_path / "share")
+
+
+def test_load_settings_from_options(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(
+        json.dumps(
+            {
+                "ftp_user": "scanner",
+                "ftp_password": "geheim",
+                "pasv_max_port": 30005,
+                "pasv_min_port": 30010,
+                "rotate_backs": 90,
+                "blank_threshold": 0.5,
+            }
+        ),
+        "utf-8",
+    )
+    settings = load_settings(paths)
+    assert settings.ftp_user == "scanner"
+    assert settings.ftp_password == "geheim"
+    assert settings.pasv_min_port == 30005
+    assert settings.pasv_max_port == 30010
+    assert settings.rotate_backs == 0
+    assert settings.blank_threshold == 0.2
+    assert settings.calibrated is False
+
+
+def test_load_settings_generates_password(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    settings = load_settings(paths)
+    assert settings.ftp_password
+    stored = json.loads(paths.settings.read_text("utf-8"))
+    assert stored["ftp_password"] == settings.ftp_password
+    assert public_settings(settings)["paperless_token"] == ""
+
+
+def test_settings_roundtrip(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    settings = load_settings(paths)
+    settings.calibrated = True
+    settings.reverse_backs = False
+    settings.paperless_token = "token"
+    save_settings(paths, settings)
+    loaded = load_settings(paths)
+    assert loaded.calibrated is True
+    assert loaded.reverse_backs is False
+    assert loaded.paperless_token == "token"
+
+
+def test_stored_settings_override_options(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(json.dumps({"ftp_user": "option"}), "utf-8")
+    settings = load_settings(paths)
+    settings.ftp_user = "stored"
+    save_settings(paths, settings)
+    assert load_settings(paths).ftp_user == "stored"
+
+
+def test_changed_options_override_stored_settings(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(json.dumps({"ftp_user": "option"}), "utf-8")
+    settings = load_settings(paths)
+    assert settings.ftp_user == "option"
+
+    settings.ftp_user = "ui"
+    settings.calibrated = True
+    save_settings(paths, settings)
+
+    assert load_settings(paths).ftp_user == "ui"
+    assert load_settings(paths).calibrated is True
+
+    paths.options.write_text(json.dumps({"ftp_user": "neu"}), "utf-8")
+    reloaded = load_settings(paths)
+    assert reloaded.ftp_user == "neu"
+    assert reloaded.calibrated is True
+
+
+def test_normalize_keeps_values_sane() -> None:
+    settings = Settings(
+        pasv_min_port=40000,
+        pasv_max_port=30000,
+        rotate_backs=90,
+        blank_threshold=2,
+        suspicious_threshold=0.0001,
+        single_sided_timeout=-5,
+        retention_days=-1,
+    )
+    settings.normalize()
+    assert settings.pasv_min_port == 30000
+    assert settings.pasv_max_port == 40000
+    assert settings.rotate_backs == 0
+    assert settings.blank_threshold == 0.2
+    assert settings.suspicious_threshold == settings.blank_threshold
+    assert settings.single_sided_timeout == 0
+    assert settings.retention_days == 0

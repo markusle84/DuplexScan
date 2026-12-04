@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Scanner einrichten · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Scanner einrichten</h1>
+    <p class="muted">Zwei FTP-Profile am Brother-Gerät anlegen – mehr ist nicht nötig.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Zugangsdaten</h2></div>
+  <dl class="details">
+    <dt>Server</dt>
+    <dd><code>{{ host_ip or "IP der Home-Assistant-VM" }}</code></dd>
+    <dt>Port</dt>
+    <dd><code>{{ settings.ftp_port }}</code></dd>
+    <dt>Benutzer</dt>
+    <dd><code>{{ settings.ftp_user }}</code></dd>
+    <dt>Passwort</dt>
+    <dd><code>{{ settings.ftp_password }}</code></dd>
+    <dt>Verzeichnis vorne</dt>
+    <dd><code>front</code></dd>
+    <dt>Verzeichnis hinten</dt>
+    <dd><code>back</code></dd>
+  </dl>
+  <p class="hint">
+    Die Passiv-Ports <code>{{ settings.pasv_min_port }}</code> bis
+    <code>{{ settings.pasv_max_port }}</code> müssen in Home Assistant veröffentlicht sein.
+    Das ist in dieser Add-on-Version bereits eingestellt.
+  </p>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Profile am Scanner</h2></div>
+  <p class="hint">
+    Im Browser die IP des Druckers öffnen und unter <strong>Scannen → Scan-to-FTP</strong>
+    zwei Profile anlegen.
+  </p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Einstellung</th><th>Duplex vorne</th><th>Duplex hinten</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Ziel</td><td>FTP</td><td>FTP</td></tr>
+        <tr><td>Host</td><td colspan="2"><code>{{ host_ip or "IP der Home-Assistant-VM" }}</code></td></tr>
+        <tr><td>Port</td><td colspan="2"><code>{{ settings.ftp_port }}</code></td></tr>
+        <tr><td>Benutzer</td><td colspan="2"><code>{{ settings.ftp_user }}</code></td></tr>
+        <tr><td>Passwort</td><td colspan="2"><code>{{ settings.ftp_password }}</code></td></tr>
+        <tr><td>Verzeichnis</td><td><code>front</code></td><td><code>back</code></td></tr>
+        <tr><td>Dateiname</td><td><code>V</code></td><td><code>H</code></td></tr>
+        <tr><td>Dateityp</td><td>PDF</td><td>PDF</td></tr>
+        <tr><td>Format</td><td>A4</td><td>A4</td></tr>
+        <tr><td>Auflösung</td><td>300 dpi</td><td>300 dpi</td></tr>
+        <tr><td>Beidseitig</td><td>Aus</td><td>Aus</td></tr>
+        <tr><td>Leerseiten überspringen</td><td><strong>Aus</strong></td><td><strong>Aus</strong></td></tr>
+        <tr><td>Auto-Entzerrung</td><td>Ein</td><td>Ein</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="banner banner-warn">
+    <strong>Wichtig:</strong> „Leerseiten überspringen“ muss am Scanner aus bleiben.
+    Sonst kann die Zuordnung von Vorder- und Rückseiten kippen. Die Leerseiten-Erkennung
+    übernimmt DuplexScan.
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Ablauf</h2></div>
+  <ol class="steps">
+    <li>Stapel einlegen und am Scanner <strong>Duplex vorne</strong> starten.</li>
+    <li>Stapel wenden und <strong>Duplex hinten</strong> starten.</li>
+    <li>
+      Beim ersten vollständigen Scan hält DuplexScan den Auftrag an. Prüfe in der
+      Oberfläche „Rückseiten umkehren“ und „180° drehen“, übernimm die Einstellung
+      als Kalibrierung und speichere.
+    </li>
+    <li>Danach läuft jeder Scan automatisch.</li>
+  </ol>
+  <p class="hint">
+    <a href="{{ ingress }}/settings">Einstellungen öffnen</a>
+  </p>
+</section>
+{% endblock %}

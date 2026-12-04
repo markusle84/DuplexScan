@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Auftrag {{ job.id }} · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Auftrag {{ job.id }}</h1>
+    <p class="muted">
+      {{ job.created_at|dt }} ·
+      <span class="pill status-{{ job.status }}">{{ job.status|status_label }}</span>
+    </p>
+  </div>
+  <a class="btn" href="{{ ingress }}/">Zur Übersicht</a>
+</div>
+
+{% if job.note %}
+<div class="banner banner-warn">{{ job.note }}</div>
+{% endif %}
+{% if job.error %}
+<div class="banner banner-error">{{ job.error }}</div>
+{% endif %}
+
+{% if job.status == 'review' %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Rückseiten ausrichten</h2>
+  </div>
+  <form method="post" action="{{ ingress }}/jobs/{{ job.id }}/recompute" class="form-inline">
+    <label class="check">
+      <input type="checkbox" name="reverse_backs" {% if job_reverse %}checked{% endif %}>
+      Rückseiten in umgekehrter Reihenfolge
+    </label>
+    <label class="field-inline">
+      Drehung
+      <select name="rotate_backs">
+        <option value="0" {% if job_rotate == 0 %}selected{% endif %}>0°</option>
+        <option value="180" {% if job_rotate == 180 %}selected{% endif %}>180°</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">Vorschau aktualisieren</button>
+  </form>
+  <p class="hint">
+    Die Vorderseiten liegen immer in Lesereihenfolge vor. „Umgekehrt“ ist nötig,
+    wenn der Stapel vor dem zweiten Durchgang gewendet wurde.
+  </p>
+</section>
+{% endif %}
+
+{% if job.status == 'saved' %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Ergebnis</h2>
+  </div>
+  <dl class="details">
+    <dt>Datei</dt>
+    <dd><code>{{ job.output_path }}</code></dd>
+    <dt>Seiten</dt>
+    <dd>{{ job.kept_pages }} von {{ job.total_pages }} ({{ job.removed_pages }} entfernt)</dd>
+    {% if job.paperless_task %}
+    <dt>Paperless</dt>
+    <dd>Auftrag <code>{{ job.paperless_task }}</code> angenommen</dd>
+    {% endif %}
+  </dl>
+  <div class="actions">
+    <a class="btn primary" href="{{ ingress }}/jobs/{{ job.id }}/download">PDF herunterladen</a>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Seiten</h2>
+    <span class="muted">{{ job.kept_pages }} behalten · {{ job.total_pages }} gesamt</span>
+  </div>
+  <div class="pages">
+    {% for entry in entries %}
+    <div class="page-card {% if not entry.page.included %}excluded{% endif %}" id="page-{{ entry.index }}">
+      <div class="thumb">
+        <img loading="lazy" src="{{ ingress }}/jobs/{{ job.id }}/pages/{{ entry.index }}.png"
+             alt="{{ entry.label }} {{ entry.source_number }}">
+      </div>
+      <div class="page-meta">
+        <span class="page-title">{{ entry.label }} {{ entry.source_number }}</span>
+        <span class="badge badge-{{ entry.page.classification }}">{{ entry.badge }}</span>
+      </div>
+      <div class="page-foot">
+        <span class="muted">{{ '%.2f'|format(entry.page.ink_ratio * 100) }} % Tinte</span>
+        {% if job.status == 'review' %}
+        <button type="button" class="btn small toggle"
+                data-url="{{ ingress }}/jobs/{{ job.id }}/pages/{{ entry.index }}/toggle">
+          {% if entry.page.included %}Entfernen{% else %}Behalten{% endif %}
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if job.status == 'review' %}
+{% if not job.front_path or not job.back_path %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Fehlende Seite nachreichen</h2>
+  </div>
+  <p class="hint">
+    Es liegt nur eine Seite des Stapels vor. Lade die andere Seite als PDF hoch,
+    dann kann der Auftrag fortgesetzt werden.
+  </p>
+  <form method="post" action="{{ ingress }}/jobs/{{ job.id }}/attach"
+        enctype="multipart/form-data" class="form-inline">
+    <input type="hidden" name="side" value="{{ 'back' if job.front_path else 'front' }}">
+    <input type="file" name="file" accept="application/pdf" required>
+    <button class="btn" type="submit">PDF nachreichen</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Abschließen</h2>
+  </div>
+  <form method="post" action="{{ ingress }}/jobs/{{ job.id }}/save" class="form-inline">
+    <input type="hidden" name="reverse_backs" value="{{ 'on' if job_reverse else '' }}">
+    <input type="hidden" name="rotate_backs" value="{{ job_rotate }}">
+    {% if not calibrated %}
+    <label class="check">
+      <input type="checkbox" name="calibrate" checked>
+      Diese Einstellungen als Kalibrierung übernehmen
+    </label>
+    {% endif %}
+    <button class="btn primary" type="submit">Speichern</button>
+  </form>
+  <form method="post" action="{{ ingress }}/jobs/{{ job.id }}/discard" class="discard"
+        onsubmit="return confirm('Auftrag wirklich verwerfen?');">
+    <button class="btn danger" type="submit">Verwerfen</button>
+  </form>
+</section>
+{% endif %}
+
+<script>
+  document.querySelectorAll('.toggle').forEach(function (button) {
+    button.addEventListener('click', async function () {
+      const response = await fetch(button.dataset.url, { method: 'POST' });
+      if (!response.ok) { return; }
+      const data = await response.json();
+      const card = button.closest('.page-card');
+      card.classList.toggle('excluded', !data.included);
+      button.textContent = data.included ? 'Entfernen' : 'Behalten';
+      const counter = document.querySelector('.panel-head .muted');
+      if (counter) {
+        counter.textContent = data.kept_pages + ' behalten · ' +
+          (data.kept_pages + data.removed_pages) + ' gesamt';
+      }
+    });
+  });
+</script>
+{% endblock %}

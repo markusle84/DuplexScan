@@ -1,0 +1,84 @@
+name: DuplexScan
+version: "0.1.0"
+slug: duplexscan
+description: "Zweiseitige Scans mit einseitigem ADF: PDFs zusammenführen, sortieren, Leerseiten entfernen."
+url: "https://github.com/markusle84/DuplexScan"
+image: "ghcr.io/markusle84/{arch}-duplexscan"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:scanner
+panel_title: DuplexScan
+homeassistant_api: true
+hassio_api: true
+map:
+  - type: share
+    read_only: false
+ports:
+  2121/tcp: 2121
+  30000/tcp: 30000
+  30001/tcp: 30001
+  30002/tcp: 30002
+  30003/tcp: 30003
+  30004/tcp: 30004
+  30005/tcp: 30005
+  30006/tcp: 30006
+  30007/tcp: 30007
+  30008/tcp: 30008
+  30009/tcp: 30009
+ports_description:
+  2121/tcp: "FTP für den Scanner"
+  30000/tcp: "FTP-Passivmodus"
+  30001/tcp: "FTP-Passivmodus"
+  30002/tcp: "FTP-Passivmodus"
+  30003/tcp: "FTP-Passivmodus"
+  30004/tcp: "FTP-Passivmodus"
+  30005/tcp: "FTP-Passivmodus"
+  30006/tcp: "FTP-Passivmodus"
+  30007/tcp: "FTP-Passivmodus"
+  30008/tcp: "FTP-Passivmodus"
+  30009/tcp: "FTP-Passivmodus"
+options:
+  ftp_user: duplex
+  ftp_password: ""
+  ftp_port: 2121
+  pasv_min_port: 30000
+  pasv_max_port: 30009
+  pasv_address: ""
+  output_dir: /share/scans
+  filename_prefix: scan
+  reverse_backs: true
+  rotate_backs: 0
+  blank_threshold: 0.001
+  suspicious_threshold: 0.005
+  auto_save: true
+  single_sided_timeout: 15
+  paperless_enabled: false
+  paperless_url: ""
+  paperless_token: ""
+  paperless_tag: ""
+  retention_days: 30
+schema:
+  ftp_user: str
+  ftp_password: password
+  ftp_port: port
+  pasv_min_port: port
+  pasv_max_port: port
+  pasv_address: str?
+  output_dir: str
+  filename_prefix: str
+  reverse_backs: bool
+  rotate_backs: int(0,180)
+  blank_threshold: float(0,1)
+  suspicious_threshold: float(0,1)
+  auto_save: bool
+  single_sided_timeout: int(0,1440)
+  paperless_enabled: bool
+  paperless_url: str?
+  paperless_token: password?
+  paperless_tag: str?
+  retention_days: int(0,3650)

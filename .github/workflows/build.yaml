@@ -1,0 +1,157 @@
+name: Build und Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE_NAME: duplexscan
+
+jobs:
+  prepare:
+    name: Version prüfen
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version aus config.yaml lesen
+        id: version
+        shell: bash
+        run: |
+          version="$(python3 - <<'PY'
+          import pathlib
+          import re
+
+          text = pathlib.Path("duplexscan/config.yaml").read_text(encoding="utf-8")
+          match = re.search(r'^version:\s*"?([^"\n]+)"?\s*$', text, re.MULTILINE)
+          if not match:
+              raise SystemExit("Keine Version in duplexscan/config.yaml gefunden")
+          print(match.group(1).strip())
+          PY
+          )"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [[ "${tag}" != "${version}" ]]; then
+              echo "::error::Tag ${GITHUB_REF_NAME} passt nicht zur Version ${version}"
+              exit 1
+            fi
+          fi
+
+  build:
+    name: Image ${{ matrix.arch }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+          - arch: aarch64
+            platform: linux/arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Bei GHCR anmelden
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image bauen und pushen
+        uses: docker/build-push-action@v7
+        with:
+          context: ./duplexscan
+          file: ./duplexscan/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.arch }}-${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.arch }}-${{ env.IMAGE_NAME }}:latest
+          build-args: |
+            BUILD_ARCH=${{ matrix.arch }}
+            BUILD_VERSION=${{ needs.prepare.outputs.version }}
+          labels: |
+            io.hass.arch=${{ matrix.arch }}
+            io.hass.version=${{ needs.prepare.outputs.version }}
+            io.hass.type=addon
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
+  manifest:
+    name: Multi-Arch-Manifest
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Bei GHCR anmelden
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Manifest veröffentlichen
+        shell: bash
+        run: |
+          docker buildx imagetools create \
+            --tag "ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}" \
+            --tag "ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}:latest" \
+            "ghcr.io/${{ github.repository_owner }}/amd64-${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}" \
+            "ghcr.io/${{ github.repository_owner }}/aarch64-${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}"
+
+  release:
+    name: GitHub-Release
+    needs: [prepare, manifest]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release-Notizen erzeugen
+        shell: bash
+        run: |
+          python3 - "${{ needs.prepare.outputs.version }}" <<'PY' > release-notes.md
+          import pathlib
+          import re
+          import sys
+
+          version = sys.argv[1]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(
+              rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)",
+              text,
+              re.MULTILINE | re.DOTALL,
+          )
+          print(match.group(1).strip() if match else f"Release {version}")
+          PY
+          cat release-notes.md
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "DuplexScan ${{ needs.prepare.outputs.version }}" \
+            --notes-file release-notes.md \
+            --latest

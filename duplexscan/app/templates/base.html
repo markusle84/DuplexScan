@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ ingress }}/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ ingress }}/">
+      <span class="brand-mark">DS</span>
+      <span>{{ app_name }}</span>
+    </a>
+    <nav class="nav">
+      <a href="{{ ingress }}/">Übersicht</a>
+      <a href="{{ ingress }}/settings">Einstellungen</a>
+      <a href="{{ ingress }}/setup">Scanner einrichten</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    {{ app_name }} {{ app_version }} · privates Add-on
+  </footer>
+</body>
+</html>

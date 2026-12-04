@@ -1,0 +1,19 @@
+# Changelog
+
+Alle nennenswerten Änderungen an diesem Projekt.
+
+## [0.1.0] - 2026-12-04
+
+### Hinzugefügt
+
+- Grundgerüst des Home-Assistant-Add-ons `duplexscan`
+- FTP-Server mit getrennten Ordnern `front` und `back`
+- Zusammenführen zweier PDFs zu einem Dokument
+- Verschränken der Vorder- und Rückseiten
+- Optionale Umkehrung und 180°-Drehung der Rückseiten
+- Leerseiten-Erkennung über Tintenanteil
+- Vorschau mit Seitenbildern und Behalten-Schalter
+- Automatisches Speichern nach `/share/scans`
+- Paperless-ngx-Upload mit Wiederholungsqueue
+- Persistente Benachrichtigungen in Home Assistant
+- Einrichtungsseite mit Scanner-Profilen und FTP-Zugangsdaten

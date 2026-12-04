@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Übersicht · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Übersicht</h1>
+    <p class="muted">Scans werden automatisch zusammengeführt, sortiert und gespeichert.</p>
+  </div>
+  <form method="post" action="{{ ingress }}/pair">
+    <button class="btn" type="submit">Jetzt zusammenführen</button>
+  </form>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <span class="card-label">FTP-Server</span>
+    <span class="card-value">
+      {% if ftp_running %}
+        <span class="dot dot-ok"></span> Bereit auf Port {{ settings.ftp_port }}
+      {% else %}
+        <span class="dot dot-error"></span> Nicht gestartet
+      {% endif %}
+    </span>
+    <span class="card-hint">Benutzer {{ settings.ftp_user }}</span>
+  </div>
+  <div class="card">
+    <span class="card-label">Wartende Dateien</span>
+    <span class="card-value">{{ pending.front }} Vorderseiten · {{ pending.back }} Rückseiten</span>
+    <span class="card-hint">
+      {% if pending.front and pending.back %}
+        Beide Seiten liegen vor.
+      {% elif pending.front or pending.back %}
+        Die zweite Seite fehlt noch.
+      {% else %}
+        Nichts in der Warteschlange.
+      {% endif %}
+    </span>
+  </div>
+  <div class="card">
+    <span class="card-label">Letzte Aktivität</span>
+    <span class="card-value">{{ last_activity|dt }}</span>
+    <span class="card-hint">Ziel: {{ settings.output_dir }}</span>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Aufträge</h2>
+  </div>
+  {% if jobs %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Zeit</th>
+          <th>Status</th>
+          <th>Seiten</th>
+          <th>Vorlage</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td>{{ job.created_at|dt }}</td>
+          <td><span class="pill status-{{ job.status }}">{{ job.status|status_label }}</span></td>
+          <td>{{ job.kept_pages }} / {{ job.total_pages }}</td>
+          <td class="muted">
+            {{ job.page_count_front }} vorne{% if job.page_count_back %}, {{ job.page_count_back }} hinten{% endif %}
+          </td>
+          <td class="right">
+            <a class="btn small" href="{{ ingress }}/jobs/{{ job.id }}">
+              {% if job.status == 'review' %}Prüfen{% else %}Öffnen{% endif %}
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">
+    Noch keine Aufträge. Starte am Scanner das Profil <strong>Duplex vorne</strong>,
+    lege den Stapel gewendet ein und starte <strong>Duplex hinten</strong>.
+  </p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>So funktioniert es</h2>
+  </div>
+  <ol class="steps">
+    <li>Am Scanner <strong>Duplex vorne</strong> starten.</li>
+    <li>Stapel wenden und <strong>Duplex hinten</strong> starten.</li>
+    <li>DuplexScan führt beide PDFs zu einem Dokument zusammen.</li>
+  </ol>
+  <p class="hint">
+    Beim ersten vollständigen Scan hält DuplexScan den Auftrag an, damit du die
+    Ausrichtung der Rückseiten einmalig prüfen kannst.
+    <a href="{{ ingress }}/setup">Scanner einrichten</a>
+  </p>
+</section>
+{% endblock %}

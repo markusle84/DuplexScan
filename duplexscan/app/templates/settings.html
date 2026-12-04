@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Einstellungen · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Einstellungen</h1>
+    <p class="muted">Änderungen werden sofort übernommen.</p>
+  </div>
+</div>
+
+{% if saved %}
+<div class="banner banner-ok">Einstellungen gespeichert.</div>
+{% endif %}
+
+<form method="post" action="{{ ingress }}/settings" class="settings">
+  <section class="panel">
+    <div class="panel-head"><h2>FTP-Server</h2></div>
+    <div class="grid">
+      <label class="field">
+        <span>Benutzer</span>
+        <input type="text" name="ftp_user" value="{{ settings.ftp_user }}" required>
+      </label>
+      <label class="field">
+        <span>Passwort</span>
+        <input type="text" name="ftp_password" value="{{ settings.ftp_password }}"
+               autocomplete="off" spellcheck="false">
+        <small>Leer lassen, um das Passwort zu behalten.</small>
+      </label>
+      <label class="field">
+        <span>FTP-Port</span>
+        <input type="number" name="ftp_port" value="{{ settings.ftp_port }}" min="1" max="65535">
+      </label>
+      <label class="field">
+        <span>Passiv-Ports von</span>
+        <input type="number" name="pasv_min_port" value="{{ settings.pasv_min_port }}" min="1" max="65535">
+      </label>
+      <label class="field">
+        <span>Passiv-Ports bis</span>
+        <input type="number" name="pasv_max_port" value="{{ settings.pasv_max_port }}" min="1" max="65535">
+      </label>
+      <label class="field">
+        <span>Passiv-Adresse (optional)</span>
+        <input type="text" name="pasv_address" value="{{ settings.pasv_address }}"
+               placeholder="automatisch">
+        <small>Nur setzen, wenn die automatische Erkennung nicht passt.</small>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Speichern</h2></div>
+    <div class="grid">
+      <label class="field">
+        <span>Zielordner</span>
+        <input type="text" name="output_dir" value="{{ settings.output_dir }}" required>
+      </label>
+      <label class="field">
+        <span>Dateinamen-Präfix</span>
+        <input type="text" name="filename_prefix" value="{{ settings.filename_prefix }}" required>
+      </label>
+      <label class="field">
+        <span>Aufbewahrung der Originale (Tage)</span>
+        <input type="number" name="retention_days" value="{{ settings.retention_days }}" min="0" max="3650">
+        <small>0 bedeutet: nie automatisch löschen.</small>
+      </label>
+      <label class="field">
+        <span>Automatisch speichern</span>
+        <span class="check">
+          <input type="checkbox" name="auto_save" {% if settings.auto_save %}checked{% endif %}>
+          Eindeutige Aufträge ohne Rückfrage speichern
+        </span>
+      </label>
+      <label class="field">
+        <span>Einseitig-Timeout (Minuten)</span>
+        <input type="number" name="single_sided_timeout"
+               value="{{ settings.single_sided_timeout }}" min="0" max="1440">
+        <small>0 schaltet die Erinnerung ab.</small>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Rückseiten</h2>
+      <span class="muted">Gilt für neue Aufträge</span>
+    </div>
+    <div class="grid">
+      <label class="field">
+        <span>Reihenfolge</span>
+        <span class="check">
+          <input type="checkbox" name="reverse_backs" {% if settings.reverse_backs %}checked{% endif %}>
+          Rückseiten in umgekehrter Reihenfolge
+        </span>
+      </label>
+      <label class="field">
+        <span>Drehung</span>
+        <select name="rotate_backs">
+          <option value="0" {% if settings.rotate_backs == 0 %}selected{% endif %}>0°</option>
+          <option value="180" {% if settings.rotate_backs == 180 %}selected{% endif %}>180°</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">
+      Kalibrierung:
+      {% if settings.calibrated %}
+        <strong>abgeschlossen</strong>.
+      {% else %}
+        <strong>steht aus</strong> – der nächste vollständige Scan wird angehalten.
+      {% endif %}
+    </p>
+    {% if settings.calibrated %}
+    <button class="btn small" type="submit" formaction="{{ ingress }}/calibration/reset"
+            formnovalidate>Kalibrierung zurücksetzen</button>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Leerseiten</h2></div>
+    <div class="grid">
+      <label class="field">
+        <span>Leer ab Tintenanteil</span>
+        <input type="number" name="blank_threshold" value="{{ settings.blank_threshold }}"
+               min="0" max="0.2" step="0.0001">
+        <small>Standard 0.001 = 0,1 % dunkle Pixel.</small>
+      </label>
+      <label class="field">
+        <span>Auffällig ab Tintenanteil</span>
+        <input type="number" name="suspicious_threshold" value="{{ settings.suspicious_threshold }}"
+               min="0" max="0.5" step="0.0001">
+        <small>Seiten darüber werden nur markiert, nicht entfernt.</small>
+      </label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Paperless-ngx</h2></div>
+    <div class="grid">
+      <label class="field">
+        <span>Upload</span>
+        <span class="check">
+          <input type="checkbox" name="paperless_enabled" {% if settings.paperless_enabled %}checked{% endif %}>
+          Fertige PDFs an Paperless-ngx senden
+        </span>
+      </label>
+      <label class="field">
+        <span>URL</span>
+        <input type="url" name="paperless_url" value="{{ settings.paperless_url }}"
+               placeholder="http://paperless.local:8000">
+      </label>
+      <label class="field">
+        <span>Token</span>
+        <input type="password" name="paperless_token" value=""
+               placeholder="{{ 'gespeichert' if settings.paperless_token else 'API-Token' }}"
+               autocomplete="new-password">
+        <small>Leer lassen, um den gespeicherten Token zu behalten.</small>
+      </label>
+      <label class="field">
+        <span>Tag (optional)</span>
+        <input type="text" name="paperless_tag" value="{{ settings.paperless_tag }}"
+               placeholder="DuplexScan">
+      </label>
+      {% if settings.paperless_token %}
+      <label class="field">
+        <span>Token entfernen</span>
+        <span class="check">
+          <input type="checkbox" name="paperless_token_clear">
+          Gespeicherten Token löschen
+        </span>
+      </label>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="actions sticky">
+    <button class="btn primary" type="submit">Einstellungen speichern</button>
+  </div>
+</form>
+{% endblock %}

@@ -162,6 +162,21 @@ def test_toggle_and_save_review(tmp_path: Path) -> None:
     assert saved.output_path and Path(saved.output_path).exists()
 
 
+def test_single_sided_save_does_not_calibrate(tmp_path: Path) -> None:
+    manager, store, settings, paths = make_manager(tmp_path, calibrated=False)
+    front = make_pdf(paths.inbox / "front" / "V1.pdf", ["F1", "F2"])
+    settings.single_sided_timeout = 1
+    manager._single_since[str(front)] = time.time() - 120
+    manager._check_single_sided()
+    held = wait_for(
+        lambda: next((item for item in store.list() if item.status == "review"), None)
+    )
+
+    saved = manager.save_review(held.id, reverse=True, rotate=0, calibrate=True)
+    assert saved.status == "saved"
+    assert settings.calibrated is False
+
+
 def test_discard(tmp_path: Path) -> None:
     manager, store, _, paths = make_manager(tmp_path)
     make_pdf(paths.inbox / "front" / "V1.pdf", ["F1"])

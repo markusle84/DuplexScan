@@ -344,7 +344,7 @@ class JobManager:
                 job.settings["reverse_backs"] = bool(reverse)
                 job.settings["rotate_backs"] = 180 if int(rotate) % 360 == 180 else 0
                 job = self._analyze_job(job)
-            if calibrate:
+            if calibrate and job.front_path and job.back_path:
                 self._apply_calibration(job)
             self.store.save(job)
         return self.finalize(job.id)

@@ -88,6 +88,45 @@ def test_changed_options_override_stored_settings(tmp_path: Path) -> None:
     assert reloaded.calibrated is True
 
 
+def test_changed_options_keep_secrets(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(
+        json.dumps(
+            {
+                "ftp_user": "scanner",
+                "ftp_password": "geheim",
+                "paperless_token": "token",
+            }
+        ),
+        "utf-8",
+    )
+    assert load_settings(paths).ftp_password == "geheim"
+
+    paths.options.write_text(
+        json.dumps(
+            {
+                "ftp_user": "neu",
+                "ftp_password": "",
+                "paperless_token": "",
+            }
+        ),
+        "utf-8",
+    )
+    settings = load_settings(paths)
+    assert settings.ftp_user == "neu"
+    assert settings.ftp_password == "geheim"
+    assert settings.paperless_token == "token"
+
+
+def test_version_matches_config_yaml() -> None:
+    from app.config import APP_VERSION
+
+    config = Path(__file__).resolve().parents[1] / "config.yaml"
+    text = config.read_text(encoding="utf-8")
+    assert f'version: "{APP_VERSION}"' in text
+
+
 def test_normalize_keeps_values_sane() -> None:
     settings = Settings(
         pasv_min_port=40000,

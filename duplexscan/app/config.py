@@ -170,6 +170,13 @@ def load_settings(paths: Paths) -> Settings:
         elif field.name in options:
             values[field.name] = options[field.name]
 
+    if options_changed:
+        # Leere Passwörter in den Add-on-Optionen dürfen gespeicherte Geheimnisse
+        # nicht überschreiben (die Optionen sind nur Startwerte).
+        for secret in ("ftp_password", "paperless_token"):
+            if not values.get(secret) and stored.get(secret):
+                values[secret] = stored[secret]
+
     settings = Settings(**values)
     if "output_dir" not in values:
         settings.output_dir = str(paths.share / "scans")

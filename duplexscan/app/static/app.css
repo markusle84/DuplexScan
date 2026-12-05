@@ -183,6 +183,20 @@ code {
 }
 .panel-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
 
+.panel.is-disabled {
+  background: var(--panel-alt);
+  border-color: color-mix(in srgb, var(--border) 65%, transparent);
+  box-shadow: none;
+}
+.panel.is-disabled .panel-head h2 { color: var(--muted); }
+.panel.is-disabled .grid,
+.panel.is-disabled .hint { opacity: 0.5; }
+.panel.is-disabled input:disabled {
+  background: var(--panel-alt);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .table-wrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td {

@@ -398,6 +398,7 @@ async def settings_save(request: Request):
     settings.suspicious_threshold = _form_float(
         form, "suspicious_threshold", settings.suspicious_threshold
     )
+    settings.blank_detection_enabled = form.get("blank_detection_enabled") == "on"
     settings.auto_save = form.get("auto_save") == "on"
     settings.single_sided_timeout = _form_int(
         form, "single_sided_timeout", settings.single_sided_timeout

@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 
 APP_SLUG = "duplexscan"
 APP_NAME = "DuplexScan"
-APP_VERSION = "0.1.3"
+APP_VERSION = "0.1.4"
 
 
 @dataclass(frozen=True)
@@ -86,6 +86,7 @@ class Settings:
     rotate_backs: int = 0
     blank_threshold: float = 0.001
     suspicious_threshold: float = 0.005
+    blank_detection_enabled: bool = True
     auto_save: bool = True
     single_sided_timeout: int = 15
     paperless_enabled: bool = False
@@ -113,6 +114,7 @@ class Settings:
         self.suspicious_threshold = _as_float(
             self.suspicious_threshold, 0.005, self.blank_threshold, 0.5
         )
+        self.blank_detection_enabled = bool(self.blank_detection_enabled)
         self.auto_save = bool(self.auto_save)
         self.single_sided_timeout = max(0, _as_int(self.single_sided_timeout, 15))
         self.paperless_enabled = bool(self.paperless_enabled)

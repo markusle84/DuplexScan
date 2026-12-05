@@ -23,8 +23,9 @@ Scanner (Profil "Hinten") ──FTP──▶  /data/ftp/back   ─┘           
 3. Die App paart die älteste Vorderseite mit der ältesten Rückseite.
 4. Die Seiten werden verschränkt (1, 2, 3, 4 …), Rückseiten optional umgekehrt
    oder um 180° gedreht.
-5. Eindeutig leere Seiten werden entfernt. Grenzwertige Seiten bleiben erhalten
-   und werden nur markiert – es geht kein Inhalt verloren.
+5. Falls in den Einstellungen aktiviert, werden eindeutig leere Seiten entfernt.
+   Grenzwertige Seiten bleiben erhalten und werden nur markiert – es geht kein
+   Inhalt verloren.
 6. Das Ergebnis wird gespeichert und – falls aktiviert – an Paperless-ngx
    geschickt.
 
@@ -33,7 +34,7 @@ Scanner (Profil "Hinten") ──FTP──▶  /data/ftp/back   ─┘           
 - Zwei FTP-Profile am Scanner, keine Zusatzsoftware auf dem PC
 - Automatischer Modus mit Sicherheitsnetz
 - Vorschau mit Seitenbildern, Behalten-Schalter und Kalibrierung
-- Leerseiten-Erkennung über den Tintenanteil (ohne OCR)
+- Leerseiten-Erkennung über den Tintenanteil (ohne OCR), in den Einstellungen abschaltbar
 - Paperless-ngx-Upload mit Wiederholungsqueue
 - Persistente Benachrichtigungen in Home Assistant
 - Aufbewahrung der Originale für spätere Korrekturen
@@ -135,6 +136,7 @@ Die wichtigsten Optionen lassen sich in der Oberfläche ändern:
 | `rotate_backs` | `0` | Rückseiten um 180° drehen |
 | `blank_threshold` | `0.001` | Ab hier gilt eine Seite als leer |
 | `suspicious_threshold` | `0.005` | Ab hier wird eine Seite nur markiert |
+| `blank_detection_enabled` | `true` | Leerseiten erkennen und automatisch entfernen |
 | `auto_save` | `true` | Automatisch speichern |
 | `single_sided_timeout` | `15` | Minuten ohne Rückseiten bis zur Meldung |
 | `paperless_enabled` | `false` | Upload nach Paperless-ngx |

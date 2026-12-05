@@ -74,12 +74,18 @@ def analyze(
     pages: list[Page],
     blank_threshold: float,
     suspicious_threshold: float,
+    detect_blanks: bool = True,
 ) -> None:
     for page in pages:
         doc = front_doc if page.source == "front" else back_doc
         if doc is None or page.index >= doc.page_count:
             page.classification = "blank"
             page.included = False
+            continue
+        if not detect_blanks:
+            page.ink_ratio = 0.0
+            page.classification = "content"
+            page.included = True
             continue
         page.ink_ratio = round(ink_ratio(doc, page.index), 6)
         if page.ink_ratio <= blank_threshold:

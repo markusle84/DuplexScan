@@ -65,6 +65,26 @@ def test_ink_ratio_and_blank_detection(pdf_factory) -> None:
         front.close()
 
 
+def test_analyze_without_blank_detection_keeps_pages(pdf_factory) -> None:
+    path = pdf_factory("mixed-no-blank.pdf", ["Inhalt", None])
+    front = pymupdf.open(path)
+    try:
+        pages, _ = build_sequence(2, 0, reverse_backs=False, rotate_backs=0)
+        analyze(
+            front,
+            None,
+            pages,
+            blank_threshold=0.001,
+            suspicious_threshold=0.005,
+            detect_blanks=False,
+        )
+        assert all(page.classification == "content" for page in pages)
+        assert all(page.included for page in pages)
+        assert all(page.ink_ratio == 0.0 for page in pages)
+    finally:
+        front.close()
+
+
 def test_assemble_interleaves_and_rotates(pdf_factory, tmp_path: Path) -> None:
     front_path = pdf_factory("front.pdf", ["F1", "F2", "F3"])
     back_path = pdf_factory("back.pdf", ["B1", "B2", "B3"])

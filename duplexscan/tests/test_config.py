@@ -58,6 +58,16 @@ def test_settings_roundtrip(tmp_path: Path) -> None:
     assert loaded.paperless_token == "token"
 
 
+def test_blank_detection_default_and_roundtrip(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    settings = load_settings(paths)
+    assert settings.blank_detection_enabled is True
+
+    settings.blank_detection_enabled = False
+    save_settings(paths, settings)
+    assert load_settings(paths).blank_detection_enabled is False
+
+
 def test_stored_settings_override_options(tmp_path: Path) -> None:
     paths = make_paths(tmp_path)
     paths.ensure()
@@ -134,6 +144,7 @@ def test_normalize_keeps_values_sane() -> None:
         rotate_backs=90,
         blank_threshold=2,
         suspicious_threshold=0.0001,
+        blank_detection_enabled=0,
         single_sided_timeout=-5,
         retention_days=-1,
         filename_prefix="../evil name",
@@ -144,6 +155,7 @@ def test_normalize_keeps_values_sane() -> None:
     assert settings.rotate_backs == 0
     assert settings.blank_threshold == 0.2
     assert settings.suspicious_threshold == settings.blank_threshold
+    assert settings.blank_detection_enabled is False
     assert settings.single_sided_timeout == 0
     assert settings.retention_days == 0
     assert settings.filename_prefix == "evil-name"

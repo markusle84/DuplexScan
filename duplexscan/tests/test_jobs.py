@@ -67,6 +67,29 @@ def test_pairing_saves_interleaved_pdf(tmp_path: Path) -> None:
     assert not list((paths.inbox / "back").glob("*.pdf"))
 
 
+def test_blank_detection_disabled_keeps_blank_pages(tmp_path: Path) -> None:
+    manager, store, _, paths = make_manager(tmp_path, blank_detection_enabled=False)
+    make_pdf(paths.inbox / "front" / "V1.pdf", ["F1", None])
+    make_pdf(paths.inbox / "back" / "H1.pdf", ["B1", "B2"])
+
+    manager.try_pair()
+    job = wait_for(lambda: next((item for item in store.list() if item.status == "saved"), None))
+
+    assert job.settings["blank_detection_enabled"] is False
+    assert job.removed_pages == 0
+    doc = pymupdf.open(job.output_path)
+    try:
+        assert doc.page_count == 4
+        assert [doc[index].get_text().strip() for index in range(4)] == [
+            "F1",
+            "B2",
+            "",
+            "B1",
+        ]
+    finally:
+        doc.close()
+
+
 def test_first_job_is_held_for_calibration(tmp_path: Path) -> None:
     manager, store, settings, paths = make_manager(tmp_path, calibrated=False)
     make_pdf(paths.inbox / "front" / "V1.pdf", ["F1"])

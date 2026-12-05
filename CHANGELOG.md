@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt.
 
+## [0.1.4] - 2026-12-05
+
+### Geändert
+
+- Leerseiten-Erkennung in den Einstellungen abschaltbar; ausgeschaltet bleiben alle Seiten erhalten.
+
 ## [0.1.3] - 2026-12-04
 
 ### Geändert

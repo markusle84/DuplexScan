@@ -181,6 +181,7 @@ class JobManager:
             "rotate_backs": int(self.settings.rotate_backs),
             "blank_threshold": float(self.settings.blank_threshold),
             "suspicious_threshold": float(self.settings.suspicious_threshold),
+            "blank_detection_enabled": bool(self.settings.blank_detection_enabled),
         }
 
     def _start_processing(self, job_id: str) -> None:
@@ -228,6 +229,7 @@ class JobManager:
         rotate = int(job.settings.get("rotate_backs", 0) or 0)
         blank = float(job.settings.get("blank_threshold", 0.001))
         suspicious = float(job.settings.get("suspicious_threshold", 0.005))
+        detect_blanks = bool(job.settings.get("blank_detection_enabled", True))
 
         front = pymupdf.open(job.front_path) if job.front_path else None
         back = pymupdf.open(job.back_path) if job.back_path else None
@@ -237,7 +239,7 @@ class JobManager:
             if front_count + back_count == 0:
                 raise ValueError("Die PDFs enthalten keine Seiten.")
             pages, warning = build_sequence(front_count, back_count, reverse, rotate)
-            analyze(front, back, pages, blank, suspicious)
+            analyze(front, back, pages, blank, suspicious, detect_blanks=detect_blanks)
             if (
                 warning is None
                 and front_count == back_count + 1

@@ -1,5 +1,5 @@
 name: DuplexScan
-version: "0.1.5"
+version: "0.2.0"
 slug: duplexscan
 description: "Zweiseitige Scans mit einseitigem ADF: PDFs zusammenführen, sortieren, Leerseiten entfernen."
 url: "https://github.com/markusle84/DuplexScan"

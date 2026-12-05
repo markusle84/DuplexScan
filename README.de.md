@@ -45,6 +45,7 @@ Scanner (Profil "Hinten") ──FTP──▶  /data/ftp/back   ─┘           
 - Persistente Benachrichtigungen in Home Assistant
 - Aufbewahrung der Originale für spätere Korrekturen
 - Aufträge inklusive PDFs über die Übersicht löschen, mit Bestätigungsdialog
+- Einstellungen überstehen Neustarts und Add-on-Updates
 - Deutsche Oberfläche über Home-Assistant-Ingress
 
 ## Installation
@@ -137,10 +138,12 @@ Die wichtigsten Optionen lassen sich in der Oberfläche ändern:
 | `paperless_enabled` | `false` | Upload nach Paperless-ngx |
 | `retention_days` | `30` | Aufbewahrung der Originale |
 
-Die Oberfläche ist die maßgebliche Quelle. Änderst du die Add-on-Optionen in
-Home Assistant, werden sie beim nächsten Start einmalig übernommen. Danach
-gelten wieder die Werte aus der Oberfläche. Das Passwort wird beim ersten Start
-automatisch erzeugt und auf der Seite **Scanner einrichten** angezeigt.
+Die Oberfläche ist die maßgebliche Quelle. Einstellungen liegen in
+`/data/settings.json` und überstehen Neustarts und Add-on-Updates. Änderst du
+eine Add-on-Option in Home Assistant, wird nur dieser geänderte Wert beim
+nächsten Start einmalig übernommen; unveränderte Optionen überschreiben die
+Werte aus der Oberfläche nicht. Das Passwort wird beim ersten Start automatisch
+erzeugt und auf der Seite **Scanner einrichten** angezeigt.
 
 ## Entwicklung
 

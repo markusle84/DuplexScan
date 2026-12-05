@@ -129,6 +129,128 @@ def test_changed_options_keep_secrets(tmp_path: Path) -> None:
     assert settings.paperless_token == "token"
 
 
+def test_settings_survive_restart(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(json.dumps({"paperless_token": ""}), "utf-8")
+
+    settings = load_settings(paths)
+    settings.paperless_enabled = True
+    settings.paperless_url = "http://paperless.local"
+    settings.paperless_token = "geheim"
+    save_settings(paths, settings)
+
+    restarted = load_settings(paths)
+    assert restarted.paperless_enabled is True
+    assert restarted.paperless_url == "http://paperless.local"
+    assert restarted.paperless_token == "geheim"
+    assert restarted.ftp_password == settings.ftp_password
+
+
+def test_unchanged_options_do_not_override_settings(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(
+        json.dumps({"ftp_user": "duplex", "paperless_url": "http://option"}),
+        "utf-8",
+    )
+
+    settings = load_settings(paths)
+    settings.ftp_user = "ui"
+    settings.paperless_url = "http://ui"
+    save_settings(paths, settings)
+
+    # Ein Update schreibt options.json neu (andere Formatierung, andere
+    # Reihenfolge), ohne dass sich ein Wert ändert.
+    paths.options.write_text(
+        json.dumps(
+            {"paperless_url": "http://option", "ftp_user": "duplex"},
+            indent=4,
+        ),
+        "utf-8",
+    )
+
+    reloaded = load_settings(paths)
+    assert reloaded.ftp_user == "ui"
+    assert reloaded.paperless_url == "http://ui"
+
+
+def test_new_option_is_applied_once(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(json.dumps({"ftp_user": "duplex"}), "utf-8")
+
+    settings = load_settings(paths)
+    settings.ftp_user = "ui"
+    settings.blank_detection_enabled = False
+    save_settings(paths, settings)
+
+    # Ein Update ergänzt eine neue Option; nur diese wird übernommen.
+    paths.options.write_text(
+        json.dumps({"ftp_user": "duplex", "blank_detection_enabled": True}),
+        "utf-8",
+    )
+    updated = load_settings(paths)
+    assert updated.ftp_user == "ui"
+    assert updated.blank_detection_enabled is True
+
+    updated.blank_detection_enabled = False
+    save_settings(paths, updated)
+    assert load_settings(paths).blank_detection_enabled is False
+
+
+def test_legacy_hash_settings_are_preserved(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(
+        json.dumps({"ftp_user": "option", "paperless_token": ""}),
+        "utf-8",
+    )
+    paths.settings.write_text(
+        json.dumps(
+            {
+                "ftp_user": "ui",
+                "paperless_token": "geheim",
+                "calibrated": True,
+                "_options_hash": "alter-hash",
+            }
+        ),
+        "utf-8",
+    )
+
+    settings = load_settings(paths)
+    assert settings.ftp_user == "ui"
+    assert settings.paperless_token == "geheim"
+    assert settings.calibrated is True
+
+    stored = json.loads(paths.settings.read_text("utf-8"))
+    assert "_options_hash" not in stored
+    assert stored["_options_snapshot"] == {"ftp_user": "option", "paperless_token": ""}
+    assert stored["ftp_user"] == "ui"
+
+
+def test_unreadable_options_keep_snapshot(tmp_path: Path) -> None:
+    paths = make_paths(tmp_path)
+    paths.ensure()
+    paths.options.write_text(json.dumps({"ftp_user": "option"}), "utf-8")
+
+    settings = load_settings(paths)
+    settings.ftp_user = "ui"
+    save_settings(paths, settings)
+
+    paths.options.write_text("{kaputt", "utf-8")
+    settings = load_settings(paths)
+    assert settings.ftp_user == "ui"
+    settings.ftp_user = "ui2"
+    save_settings(paths, settings)
+
+    stored = json.loads(paths.settings.read_text("utf-8"))
+    assert stored["_options_snapshot"] == {"ftp_user": "option"}
+
+    paths.options.write_text(json.dumps({"ftp_user": "option"}), "utf-8")
+    assert load_settings(paths).ftp_user == "ui2"
+
+
 def test_version_matches_config_yaml() -> None:
     from app.config import APP_VERSION
 

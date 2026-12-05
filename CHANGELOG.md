@@ -2,6 +2,13 @@
 
 All notable changes to this project.
 
+## [0.2.0] - 2026-12-05
+
+### Changed
+
+- Settings persist across restarts and add-on updates.
+- Jobs can be deleted manually from the overview, with a confirmation dialog.
+
 ## [0.1.5] - 2026-12-05
 
 ### Changed

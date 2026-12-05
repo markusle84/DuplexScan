@@ -44,6 +44,7 @@ Scanner (profile "Back")  ──FTP──▶  /data/ftp/back   ─┘           
 - Persistent notifications in Home Assistant
 - Originals retained for later corrections
 - Delete jobs including their PDFs from the overview, with a confirmation dialog
+- Settings persist across restarts and add-on updates
 - German interface via Home Assistant ingress
 
 ## Installation
@@ -136,10 +137,12 @@ The most important options can be changed in the interface:
 | `paperless_enabled` | `false` | Upload to Paperless-ngx |
 | `retention_days` | `30` | Retention of the originals |
 
-The interface is the authoritative source. If you change the add-on options in
-Home Assistant, they are applied once at the next start. After that, the values
-from the interface apply again. The password is generated automatically on
-first start and shown on the **Set up scanner** page.
+The interface is the authoritative source. Settings are stored in
+`/data/settings.json` and survive restarts and add-on updates. If you change an
+add-on option in Home Assistant, only that changed value is applied once at the
+next start; unchanged options never overwrite the values from the interface.
+The password is generated automatically on first start and shown on the **Set up
+scanner** page.
 
 ## Development
 

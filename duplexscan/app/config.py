@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
@@ -14,7 +13,10 @@ log = logging.getLogger(__name__)
 
 APP_SLUG = "duplexscan"
 APP_NAME = "DuplexScan"
-APP_VERSION = "0.1.5"
+APP_VERSION = "0.2.0"
+
+_OPTIONS_SNAPSHOT = "_options_snapshot"
+_MISSING = object()
 
 
 @dataclass(frozen=True)
@@ -151,42 +153,69 @@ def _read_json(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _options_fingerprint(paths: Paths) -> str | None:
-    try:
-        return hashlib.sha256(paths.options.read_bytes()).hexdigest()
-    except FileNotFoundError:
+def _read_options(path: Path) -> dict[str, Any] | None:
+    """Liest die Add-on-Optionen; ``None`` bedeutet "nicht verfügbar"."""
+    if not path.is_file():
         return None
+    try:
+        data = json.loads(path.read_text("utf-8"))
+    except Exception:
+        log.warning("Konnte %s nicht lesen", path, exc_info=True)
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def load_settings(paths: Paths) -> Settings:
     paths.ensure()
-    options = _read_json(paths.options)
+    options = _read_options(paths.options)
+    has_settings = paths.settings.is_file()
     stored = _read_json(paths.settings)
-    fingerprint = _options_fingerprint(paths)
-    stored_fingerprint = stored.pop("_options_hash", None)
-    options_changed = stored_fingerprint != fingerprint
+    stored.pop("_options_hash", None)
+    snapshot = stored.pop(_OPTIONS_SNAPSHOT, None)
+    if not isinstance(snapshot, dict):
+        snapshot = None
+    current_options = options or {}
+
+    if not has_settings:
+        # Erstinstallation: Die Add-on-Optionen sind die Startwerte.
+        changed: dict[str, Any] = dict(current_options)
+    elif snapshot is None:
+        # Migration vom alten Format, das nur einen Hash der gesamten Datei
+        # kannte. Welche Optionen zuletzt galten, lässt sich nicht mehr
+        # rekonstruieren; deshalb bleiben alle gespeicherten Werte erhalten.
+        changed = {}
+    else:
+        # Nur Optionen übernehmen, deren Wert sich wirklich geändert hat.
+        # Ein Update, das die Datei neu schreibt oder neue Optionen ergänzt,
+        # überschreibt so keine unveränderten Einstellungen.
+        changed = {
+            key: value
+            for key, value in current_options.items()
+            if snapshot.get(key, _MISSING) != value
+        }
 
     values: dict[str, Any] = {}
     for field in fields(Settings):
-        if options_changed and field.name in options:
-            values[field.name] = options[field.name]
+        if field.name in changed:
+            values[field.name] = changed[field.name]
         elif field.name in stored:
             values[field.name] = stored[field.name]
-        elif field.name in options:
-            values[field.name] = options[field.name]
+        elif field.name in current_options:
+            values[field.name] = current_options[field.name]
 
-    if options_changed:
-        # Leere Passwörter in den Add-on-Optionen dürfen gespeicherte Geheimnisse
-        # nicht überschreiben (die Optionen sind nur Startwerte).
-        for secret in ("ftp_password", "paperless_token"):
-            if not values.get(secret) and stored.get(secret):
-                values[secret] = stored[secret]
+    # Leere Passwörter in den Add-on-Optionen dürfen gespeicherte Geheimnisse
+    # nicht überschreiben (die Optionen sind nur Startwerte).
+    for secret in ("ftp_password", "paperless_token"):
+        if secret in changed and not values.get(secret) and stored.get(secret):
+            values[secret] = stored[secret]
 
     settings = Settings(**values)
     if "output_dir" not in values:
         settings.output_dir = str(paths.share / "scans")
     settings.normalize()
-    if options_changed or not settings.ftp_password:
+
+    snapshot_outdated = options is not None and snapshot != options
+    if not has_settings or snapshot_outdated or not settings.ftp_password:
         if not settings.ftp_password:
             settings.ftp_password = secrets.token_urlsafe(12)
         save_settings(paths, settings)
@@ -196,9 +225,15 @@ def load_settings(paths: Paths) -> Settings:
 def save_settings(paths: Paths, settings: Settings) -> None:
     paths.ensure()
     data = asdict(settings)
-    fingerprint = _options_fingerprint(paths)
-    if fingerprint is not None:
-        data["_options_hash"] = fingerprint
+    options = _read_options(paths.options)
+    if options is not None:
+        data[_OPTIONS_SNAPSHOT] = options
+    else:
+        # Eine vorübergehend fehlende oder kaputte options.json darf den
+        # Snapshot nicht zurücksetzen.
+        previous = _read_json(paths.settings).get(_OPTIONS_SNAPSHOT)
+        if isinstance(previous, dict):
+            data[_OPTIONS_SNAPSHOT] = previous
     tmp = paths.settings.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), "utf-8")
     tmp.replace(paths.settings)

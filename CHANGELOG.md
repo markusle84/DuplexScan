@@ -2,6 +2,12 @@
 
 All notable changes to this project.
 
+## [0.1.5] - 2026-12-05
+
+### Changed
+
+- Public repository, MIT license, and documentation updates.
+
 ## [0.1.4] - 2026-12-05
 
 ### Changed

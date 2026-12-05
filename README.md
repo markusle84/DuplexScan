@@ -1,5 +1,9 @@
 # DuplexScan
 
+[![Tests](https://github.com/markusle84/DuplexScan/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/markusle84/DuplexScan/actions/workflows/test.yaml)
+[![Latest release](https://img.shields.io/github/v/release/markusle84/DuplexScan)](https://github.com/markusle84/DuplexScan/releases/latest)
+[![License](https://img.shields.io/github/license/markusle84/DuplexScan)](LICENSE)
+
 **English** | [Deutsch](README.de.md)
 
 Duplex scanning with a single-sided ADF – as a Home Assistant add-on.
@@ -52,27 +56,15 @@ Scanner (profile "Back")  ──FTP──▶  /data/ftp/back   ─┘           
 
 ### Add the add-on repository
 
-The repository is private. Home Assistant therefore needs a GitHub token with
-read access.
-
-1. Create a fine-grained PAT: **Contents: Read**, **Metadata: Read**
-   (or classic: `repo`).
-2. In Home Assistant: **Settings → Add-ons → Add-on Store → three-dot menu →
+1. In Home Assistant: **Settings → Add-ons → Add-on Store → three-dot menu →
    Repositories**.
-3. Insert the URL:
+2. Add the repository URL:
 
    ```
-   https://<user>:<PAT>@github.com/markusle84/DuplexScan
+   https://github.com/markusle84/DuplexScan
    ```
 
-4. Install the **DuplexScan** add-on.
-
-### Private image
-
-The images are hosted privately on GHCR. Configure this once in Home Assistant:
-
-**Settings → Add-ons → three-dot menu → Registries → `ghcr.io`**
-with your username and a PAT (`read:packages`).
+3. Install the **DuplexScan** add-on.
 
 ## Set up the scanner
 
@@ -197,6 +189,12 @@ saving. The real scanner is not required.
   Assistant VM, never in the repository.
 - The originals are kept for at most `retention_days` days.
 
+## Contributing
+
+Bug reports and feature requests are welcome in
+[GitHub Issues](https://github.com/markusle84/DuplexScan/issues). Pull requests
+are welcome as well.
+
 ## License
 
-Private project – no license published.
+MIT – see [LICENSE](LICENSE).

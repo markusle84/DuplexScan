@@ -12,6 +12,12 @@
 - Home Assistant's add-on store displays `duplexscan/README.md` (English);
   the German version is `duplexscan/README.de.md`.
 
+## Repository visibility
+
+- The repository is public. Documentation must not reference credentials,
+  tokens, or private-repository setup steps.
+- The project is licensed under MIT (see `LICENSE`).
+
 ## Changelog
 
 - `CHANGELOG.md` is written in English.

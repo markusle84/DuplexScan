@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Setzt die Version, aktualisiert das Changelog und erstellt ein Release-Tag.
+"""Set the version, update the changelog, and create a release tag.
 
-Beispiele:
+Examples:
 
     .venv/bin/python scripts/release.py patch
-    .venv/bin/python scripts/release.py minor --notes "Neue Funktion X"
+    .venv/bin/python scripts/release.py minor --notes "New feature X"
     .venv/bin/python scripts/release.py 1.0.0
     .venv/bin/python scripts/release.py patch --no-push
 """
@@ -32,7 +32,7 @@ def read_version() -> str:
     text = CONFIG.read_text(encoding="utf-8")
     match = re.search(r'^version:\s*"?([^"\n]+)"?\s*$', text, re.MULTILINE)
     if not match:
-        raise SystemExit("Keine Version in duplexscan/config.yaml gefunden")
+        raise SystemExit("No version found in duplexscan/config.yaml")
     return match.group(1).strip()
 
 
@@ -46,14 +46,14 @@ def bump(current: str, part: str) -> str:
         return f"{major}.{minor + 1}.0"
     if part == "patch":
         return f"{major}.{minor}.{patch + 1}"
-    raise SystemExit(f"Unbekannter Versionsschritt: {part}")
+    raise SystemExit(f"Unknown version part: {part}")
 
 
 def replace_once(path: Path, pattern: str, replacement: str) -> None:
     text = path.read_text(encoding="utf-8")
     updated, count = re.subn(pattern, replacement, text, count=1, flags=re.MULTILINE)
     if count != 1:
-        raise SystemExit(f"Muster nicht gefunden in {path}: {pattern}")
+        raise SystemExit(f"Pattern not found in {path}: {pattern}")
     path.write_text(updated, encoding="utf-8")
 
 
@@ -69,8 +69,8 @@ def update_changelog(version: str, notes: str | None) -> None:
         return
     section = (
         f"## [{version}] - {dt.date.today().isoformat()}\n\n"
-        "### Geändert\n\n"
-        f"- {notes.strip() if notes else 'Fehlerbehebungen und Verbesserungen.'}\n\n"
+        "### Changed\n\n"
+        f"- {notes.strip() if notes else 'Bug fixes and improvements.'}\n\n"
     )
     marker = re.search(r"^## \[", text, re.MULTILINE)
     if marker:
@@ -99,9 +99,9 @@ def tag_exists(tag: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", help="major, minor, patch oder eine konkrete Version")
-    parser.add_argument("--notes", help="Kurztext für das Changelog")
-    parser.add_argument("--no-push", action="store_true", help="Nur lokal committen und taggen")
+    parser.add_argument("part", help="major, minor, patch, or an explicit version")
+    parser.add_argument("--notes", help="Short text for the changelog")
+    parser.add_argument("--no-push", action="store_true", help="Commit and tag locally only")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -110,14 +110,14 @@ def main() -> int:
     tag = f"v{version}"
 
     if tag_exists(tag):
-        raise SystemExit(f"Tag {tag} existiert bereits.")
+        raise SystemExit(f"Tag {tag} already exists.")
     if version != current:
         print(f"Version {current} -> {version}")
     else:
-        print(f"Version bleibt {version}")
+        print(f"Version stays {version}")
 
     if args.dry_run:
-        print("Dry-Run: keine Dateien geändert.")
+        print("Dry run: no files changed.")
         return 0
 
     write_version(version)
@@ -128,7 +128,7 @@ def main() -> int:
     if staged.returncode != 0:
         git("commit", "-m", f"Release {tag}")
     else:
-        print("Keine Änderungen zu committen.")
+        print("Nothing to commit.")
 
     git("tag", "-a", tag, "-m", f"DuplexScan {tag}")
 
@@ -136,7 +136,7 @@ def main() -> int:
         git("push", "origin", "HEAD")
         git("push", "origin", tag)
 
-    print(f"Release {tag} erstellt.")
+    print(f"Release {tag} created.")
     return 0
 
 

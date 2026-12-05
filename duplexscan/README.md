@@ -1,26 +1,29 @@
 # DuplexScan
 
-Zweiseitig scannen mit einem einseitigen ADF.
+**English** | [Deutsch](README.de.md)
 
-Der Scanner lädt die Vorderseiten nach `front` und die Rückseiten nach `back`.
-DuplexScan führt beide PDFs zusammen, sortiert die Seiten abwechselnd, entfernt
-Leerseiten und speichert das Ergebnis unter `/share/scans/JJJJ/MM/`. Optional
-geht das PDF direkt an Paperless-ngx.
+Two-sided scanning with a single-sided ADF.
 
-## Erste Schritte
+The scanner uploads the front sides to `front` and the back sides to `back`.
+DuplexScan merges both PDFs, interleaves the pages, removes blank pages, and
+saves the result under `/share/scans/YYYY/MM/`. Optionally, the PDF is sent
+directly to Paperless-ngx.
 
-1. Add-on starten und **Scanner einrichten** öffnen.
-2. Am Brother-Gerät zwei FTP-Profile anlegen (siehe Tabelle in der Oberfläche).
-3. Ersten vollständigen Scan durchführen.
-4. Der Auftrag wird angehalten. Rückseiten-Ausrichtung prüfen, als Kalibrierung
-   übernehmen und speichern.
-5. Danach läuft jeder Scan automatisch.
+## Getting started
 
-## Wichtig
+1. Start the add-on and open **Set up scanner**.
+2. Create two FTP profiles on the Brother device (see the table in the
+   interface).
+3. Perform one complete scan.
+4. The job is paused. Check the back side alignment, use it as calibration, and
+   save.
+5. After that, every scan runs automatically.
 
-- „Leerseiten überspringen“ am Scanner **aus** lassen.
-- Die Passiv-Ports `30000`–`30009` müssen veröffentlicht sein.
-- Der FTP-Zugang ist unverschlüsselt und für das lokale Netz gedacht.
+## Important
 
-Die vollständige Dokumentation steht im
-[Repository](https://github.com/markusle84/DuplexScan).
+- Keep "Skip blank pages" **off** on the scanner.
+- The passive ports `30000`–`30009` must be published.
+- FTP access is unencrypted and intended for the local network.
+
+The full documentation is available in the
+[repository](https://github.com/markusle84/DuplexScan).

@@ -1,153 +1,154 @@
 # DuplexScan
 
-Doppelseitig scannen mit einem einseitigen ADF – als Home-Assistant-Add-on.
+**English** | [Deutsch](README.de.md)
 
-Du scannst die Vorderseiten und die Rückseiten in zwei Durchgängen. DuplexScan
-führt beide PDFs zusammen, sortiert die Seiten abwechselnd, entfernt Leerseiten
-und legt das Ergebnis in `/share/scans` ab. Optional wird das PDF direkt an
-Paperless-ngx hochgeladen.
+Duplex scanning with a single-sided ADF – as a Home Assistant add-on.
 
-## Funktionsweise
+You scan the front sides and the back sides in two passes. DuplexScan merges
+both PDFs, interleaves the pages, removes blank pages, and saves the result to
+`/share/scans`. Optionally, the PDF is uploaded directly to Paperless-ngx.
+
+> The web interface of the add-on is in German.
+
+## How it works
 
 ```
-Scanner (Profil "Vorne")  ──FTP──▶  /data/ftp/front  ─┐
-                                                      ├─▶ Paarung ─▶ Sortieren ─▶ Leerseiten ─▶ PDF
-Scanner (Profil "Hinten") ──FTP──▶  /data/ftp/back   ─┘                                        │
-                                                                                                ▼
-                                                                    /share/scans/JJJJ/MM/*.pdf
-                                                                                + Paperless-ngx
+Scanner (profile "Front") ──FTP──▶  /data/ftp/front  ─┐
+                                                      ├─▶ Pairing ─▶ Sort ─▶ Blank pages ─▶ PDF
+Scanner (profile "Back")  ──FTP──▶  /data/ftp/back   ─┘                                      │
+                                                                                             ▼
+                                                                   /share/scans/YYYY/MM/*.pdf
+                                                                               + Paperless-ngx
 ```
 
-1. Der Scanner lädt die Vorderseiten als `V…….pdf` nach `/front`.
-2. Der Scanner lädt die Rückseiten als `H…….pdf` nach `/back`.
-3. Die App paart die älteste Vorderseite mit der ältesten Rückseite.
-4. Die Seiten werden verschränkt (1, 2, 3, 4 …), Rückseiten optional umgekehrt
-   oder um 180° gedreht.
-5. Falls in den Einstellungen aktiviert, werden eindeutig leere Seiten entfernt.
-   Grenzwertige Seiten bleiben erhalten und werden nur markiert – es geht kein
-   Inhalt verloren.
-6. Das Ergebnis wird gespeichert und – falls aktiviert – an Paperless-ngx
-   geschickt.
+1. The scanner uploads the front sides as `V…….pdf` to `/front`.
+2. The scanner uploads the back sides as `H…….pdf` to `/back`.
+3. The app pairs the oldest front side with the oldest back side.
+4. The pages are interleaved (1, 2, 3, 4 …); back sides are optionally reversed
+   or rotated by 180°.
+5. If enabled in the settings, clearly blank pages are removed. Borderline
+   pages are kept and only marked – no content is lost.
+6. The result is saved and – if enabled – sent to Paperless-ngx.
 
-## Funktionen
+## Features
 
-- Zwei FTP-Profile am Scanner, keine Zusatzsoftware auf dem PC
-- Automatischer Modus mit Sicherheitsnetz
-- Vorschau mit Seitenbildern, Behalten-Schalter und Kalibrierung
-- Leerseiten-Erkennung über den Tintenanteil (ohne OCR), in den Einstellungen abschaltbar
-- Paperless-ngx-Upload mit Wiederholungsqueue
-- Persistente Benachrichtigungen in Home Assistant
-- Aufbewahrung der Originale für spätere Korrekturen
-- Deutsche Oberfläche über Home-Assistant-Ingress
+- Two FTP profiles on the scanner, no additional software on the PC
+- Automatic mode with a safety net
+- Preview with page images, keep toggle, and calibration
+- Blank page detection based on ink coverage (no OCR), can be disabled in the settings
+- Paperless-ngx upload with retry queue
+- Persistent notifications in Home Assistant
+- Originals retained for later corrections
+- German interface via Home Assistant ingress
 
 ## Installation
 
-### Voraussetzungen
+### Prerequisites
 
-- Home Assistant OS oder Supervised
-- Ein Brother-Drucker mit Scan-to-FTP (z. B. MFC-L3750CDW)
-- Scanner und Home-Assistant-VM im selben Netz (gebridged)
-- Optional: Paperless-ngx im selben Netz
+- Home Assistant OS or Supervised
+- A Brother printer with scan-to-FTP (e.g., MFC-L3750CDW)
+- Scanner and Home Assistant VM on the same network (bridged)
+- Optional: Paperless-ngx on the same network
 
-### Add-on-Repository hinzufügen
+### Add the add-on repository
 
-Das Repository ist privat. Home Assistant braucht daher einen
-GitHub-Token mit Leserecht.
+The repository is private. Home Assistant therefore needs a GitHub token with
+read access.
 
-1. Fine-grained PAT anlegen: **Contents: Read**, **Metadata: Read**
-   (oder klassisch: `repo`).
-2. In Home Assistant: **Einstellungen → Apps → App Store → Drei-Punkte-Menü →
+1. Create a fine-grained PAT: **Contents: Read**, **Metadata: Read**
+   (or classic: `repo`).
+2. In Home Assistant: **Settings → Add-ons → Add-on Store → three-dot menu →
    Repositories**.
-3. URL einfügen:
+3. Insert the URL:
 
    ```
    https://<user>:<PAT>@github.com/markusle84/DuplexScan
    ```
 
-4. Das Add-on **DuplexScan** installieren.
+4. Install the **DuplexScan** add-on.
 
-### Privates Image
+### Private image
 
-Die Images liegen privat auf GHCR. Einmalig in Home Assistant hinterlegen:
+The images are hosted privately on GHCR. Configure this once in Home Assistant:
 
-**Einstellungen → Apps → Drei-Punkte-Menü → Registries → `ghcr.io`**
-mit Benutzername und PAT (`read:packages`).
+**Settings → Add-ons → three-dot menu → Registries → `ghcr.io`**
+with your username and a PAT (`read:packages`).
 
-## Scanner einrichten
+## Set up the scanner
 
-Im Browser die IP des Druckers öffnen und unter **Scannen** zwei
-FTP-Profile anlegen.
+Open the printer's IP address in a browser and create two FTP profiles under
+**Scan**.
 
-| Einstellung | „Duplex vorne“ | „Duplex hinten“ |
+| Setting | "Duplex front" | "Duplex back" |
 |---|---|---|
-| Ziel | FTP | FTP |
-| Host | IP der Home-Assistant-VM | IP der Home-Assistant-VM |
+| Target | FTP | FTP |
+| Host | IP of the Home Assistant VM | IP of the Home Assistant VM |
 | Port | 2121 | 2121 |
-| Benutzer | `duplex` | `duplex` |
-| Passwort | siehe Einrichtungsseite | dito |
-| Verzeichnis | `front` | `back` |
-| Dateiname | `V` | `H` |
-| Dateityp | PDF | PDF |
+| User | `duplex` | `duplex` |
+| Password | see setup page | same |
+| Directory | `front` | `back` |
+| Filename | `V` | `H` |
+| File type | PDF | PDF |
 | Format | A4 | A4 |
-| Auflösung | 300 dpi | 300 dpi |
-| Beidseitig | Aus | Aus |
-| Leerseiten überspringen | **Aus** | **Aus** |
-| Auto-Entzerrung | Ein | Ein |
+| Resolution | 300 dpi | 300 dpi |
+| Duplex | Off | Off |
+| Skip blank pages | **Off** | **Off** |
+| Auto deskew | On | On |
 
-> **Wichtig:** „Leerseiten überspringen“ muss aus bleiben. Sonst kann die
-> Zuordnung von Vorder- und Rückseiten kippen. Die Leerseiten-Erkennung
-> übernimmt DuplexScan.
+> **Important:** "Skip blank pages" must stay off. Otherwise, the mapping of
+> front and back sides can shift. Blank page detection is handled by
+> DuplexScan.
 
-Die genauen Zugangsdaten (IP, Port, Benutzer, Passwort) zeigt die
-Einrichtungsseite des Add-ons.
+The exact credentials (IP, port, user, password) are shown on the add-on's
+setup page.
 
-## Benutzung
+## Usage
 
-1. Stapel einlegen und am Drucker **Duplex vorne** starten.
-2. Stapel wenden und **Duplex hinten** starten.
-3. Beim ersten Mal hält DuplexScan den Auftrag an. In der Oberfläche
-   „Rückseiten umkehren“ und „Rückseiten 180° drehen“ prüfen, dann
-   **Als Kalibrierung übernehmen** und **Speichern**.
-4. Danach läuft jeder Scan automatisch.
+1. Load the stack and start **Duplex front** on the printer.
+2. Flip the stack and start **Duplex back**.
+3. The first time, DuplexScan pauses the job. Check "Reverse backs" and
+   "Rotate backs 180°" in the interface, then click **Use as calibration** and
+   **Save**.
+4. After that, every scan runs automatically.
 
-### Sicherheitsnetz
+### Safety net
 
-Automatisch gespeichert wird nur, wenn der Auftrag eindeutig ist:
+A job is saved automatically only if it is unambiguous:
 
-- genau eine Vorderseiten- und eine Rückseitendatei
-- Seitenzahlen passen (Vorderseiten = Rückseiten oder Rückseiten + 1)
-- PDFs sind lesbar
+- exactly one front side and one back side file
+- page counts match (front sides = back sides or back sides + 1)
+- PDFs are readable
 
-Bei Auffälligkeiten hält die App den Auftrag an und schickt eine persistente
-Meldung. Nichts Unsicheres landet in Paperless.
+If anything looks unusual, the app pauses the job and sends a persistent
+notification. Nothing uncertain ends up in Paperless.
 
-## Konfiguration
+## Configuration
 
-Die wichtigsten Optionen lassen sich in der Oberfläche ändern:
+The most important options can be changed in the interface:
 
-| Option | Standard | Bedeutung |
+| Option | Default | Meaning |
 |---|---|---|
-| `ftp_port` | `2121` | FTP-Port für den Scanner |
-| `pasv_min_port` / `pasv_max_port` | `30000` / `30009` | Passiv-Ports |
-| `pasv_address` | automatisch | IP, die der Scanner im Passivmodus bekommt |
-| `output_dir` | `/share/scans` | Zielordner |
-| `filename_prefix` | `scan` | Präfix der Dateinamen |
-| `reverse_backs` | `true` | Rückseiten in umgekehrter Reihenfolge |
-| `rotate_backs` | `0` | Rückseiten um 180° drehen |
-| `blank_threshold` | `0.001` | Ab hier gilt eine Seite als leer |
-| `suspicious_threshold` | `0.005` | Ab hier wird eine Seite nur markiert |
-| `blank_detection_enabled` | `true` | Leerseiten erkennen und automatisch entfernen |
-| `auto_save` | `true` | Automatisch speichern |
-| `single_sided_timeout` | `15` | Minuten ohne Rückseiten bis zur Meldung |
-| `paperless_enabled` | `false` | Upload nach Paperless-ngx |
-| `retention_days` | `30` | Aufbewahrung der Originale |
+| `ftp_port` | `2121` | FTP port for the scanner |
+| `pasv_min_port` / `pasv_max_port` | `30000` / `30009` | Passive ports |
+| `pasv_address` | automatic | IP the scanner receives in passive mode |
+| `output_dir` | `/share/scans` | Target folder |
+| `filename_prefix` | `scan` | Prefix of the filenames |
+| `reverse_backs` | `true` | Back sides in reverse order |
+| `rotate_backs` | `0` | Rotate back sides by 180° |
+| `blank_threshold` | `0.001` | A page counts as blank from here |
+| `suspicious_threshold` | `0.005` | A page is only marked from here |
+| `blank_detection_enabled` | `true` | Detect and remove blank pages automatically |
+| `auto_save` | `true` | Save automatically |
+| `single_sided_timeout` | `15` | Minutes without back sides before a notification |
+| `paperless_enabled` | `false` | Upload to Paperless-ngx |
+| `retention_days` | `30` | Retention of the originals |
 
-Die Oberfläche ist die maßgebliche Quelle. Änderst du die Add-on-Optionen in
-Home Assistant, werden sie beim nächsten Start einmalig übernommen. Danach
-gelten wieder die Werte aus der Oberfläche. Das Passwort wird beim ersten Start
-automatisch erzeugt und auf der Seite **Scanner einrichten** angezeigt.
+The interface is the authoritative source. If you change the add-on options in
+Home Assistant, they are applied once at the next start. After that, the values
+from the interface apply again. The password is generated automatically on
+first start and shown on the **Set up scanner** page.
 
-## Entwicklung
+## Development
 
 ```bash
 python3 -m venv .venv
@@ -156,17 +157,17 @@ python3 -m venv .venv
 .venv/bin/ruff check duplexscan
 ```
 
-Lokal starten (ohne Home Assistant):
+Start locally (without Home Assistant):
 
 ```bash
 DUPLEXSCAN_DATA=./dev-data DUPLEXSCAN_SHARE=./dev-share \
   .venv/bin/uvicorn app.main:app --app-dir duplexscan --port 8099
 ```
 
-Der FTP-Server lauscht dann auf Port 2121. Für lokale Tests kann die
-Passiv-Adresse über `pasv_address` gesetzt werden.
+The FTP server then listens on port 2121. For local tests, the passive address
+can be set via `pasv_address`.
 
-Rauchtest gegen die laufende Instanz (FTP-Upload, Paarung, Speichern, UI):
+Smoke test against the running instance (FTP upload, pairing, saving, UI):
 
 ```bash
 .venv/bin/python scripts/smoke_test.py
@@ -174,29 +175,28 @@ Rauchtest gegen die laufende Instanz (FTP-Upload, Paarung, Speichern, UI):
 
 ### Tests
 
-Die Tests erzeugen synthetische PDFs und prüfen Sortierung, Leerseiten,
-Drehung und die Speicherung. Der echte Scanner wird nicht benötigt.
+The tests generate synthetic PDFs and check sorting, blank pages, rotation, and
+saving. The real scanner is not required.
 
 ## Releases
 
-- Version in `duplexscan/config.yaml` ist die Quelle der Wahrheit.
-- Tags haben die Form `v0.1.0`.
-- GitHub Actions baut bei jedem Tag `amd64` und `aarch64` und pusht nach GHCR.
-- Release erstellen:
+- The version in `duplexscan/config.yaml` is the source of truth.
+- Tags have the form `v0.1.0`.
+- GitHub Actions builds `amd64` and `aarch64` for every tag and pushes to GHCR.
+- Create a release:
 
   ```bash
   .venv/bin/python scripts/release.py minor
   ```
 
-## Datenschutz
+## Privacy
 
-- Der FTP-Zugang ist auf `front` und `back` beschränkt, aber unverschlüsselt.
-  Das ist im lokalen Netz üblich; für öffentliche Netze ist das Add-on nicht
-  gedacht.
-- Das Paperless-Token wird nur in `/data/settings.json` auf der HA-VM
-  gespeichert, nie im Repository.
-- Die Originale bleiben höchstens `retention_days` Tage erhalten.
+- FTP access is limited to `front` and `back`, but is unencrypted. This is
+  common on a local network; the add-on is not intended for public networks.
+- The Paperless token is only stored in `/data/settings.json` on the Home
+  Assistant VM, never in the repository.
+- The originals are kept for at most `retention_days` days.
 
-## Lizenz
+## License
 
-Privates Projekt – keine Lizenz veröffentlicht.
+Private project – no license published.

@@ -1,43 +1,43 @@
 # Changelog
 
-Alle nennenswerten Änderungen an diesem Projekt.
+All notable changes to this project.
 
 ## [0.1.4] - 2026-12-05
 
-### Geändert
+### Changed
 
-- Leerseiten-Erkennung in den Einstellungen abschaltbar; ausgeschaltet bleiben alle Seiten erhalten.
+- Blank page detection can be disabled in the settings; when disabled, all pages are kept.
 
 ## [0.1.3] - 2026-12-04
 
-### Geändert
+### Changed
 
-- Sicherheitsnetz für FTP-Uploads, die erst nach dem Transfer umbenannt werden. Dateinamen-Präfix wird bereinigt.
+- Safety net for FTP uploads that are renamed only after the transfer. Filename prefix is sanitized.
 
 ## [0.1.2] - 2026-12-04
 
-### Geändert
+### Changed
 
-- Zeitzone im Container (tzdata) für lokale Dateinamen ergänzt. Hinweise zu veröffentlichten Ports in den Einstellungen. Aufträge mit fehlender letzter Rückseite werden angehalten.
+- Added the timezone in the container (tzdata) for local filenames. Hints about published ports in the settings. Jobs with a missing last back side are paused.
 
 ## [0.1.1] - 2026-12-04
 
-### Geändert
+### Changed
 
-- Persistente Benachrichtigungen werden nach dem Speichern oder Verwerfen automatisch entfernt. Auftragsseite aktualisiert sich während der Verarbeitung selbst.
+- Persistent notifications are removed automatically after saving or discarding. The job page refreshes itself during processing.
 
 ## [0.1.0] - 2026-12-04
 
-### Hinzugefügt
+### Added
 
-- Grundgerüst des Home-Assistant-Add-ons `duplexscan`
-- FTP-Server mit getrennten Ordnern `front` und `back`
-- Zusammenführen zweier PDFs zu einem Dokument
-- Verschränken der Vorder- und Rückseiten
-- Optionale Umkehrung und 180°-Drehung der Rückseiten
-- Leerseiten-Erkennung über Tintenanteil
-- Vorschau mit Seitenbildern und Behalten-Schalter
-- Automatisches Speichern nach `/share/scans`
-- Paperless-ngx-Upload mit Wiederholungsqueue
-- Persistente Benachrichtigungen in Home Assistant
-- Einrichtungsseite mit Scanner-Profilen und FTP-Zugangsdaten
+- Scaffold of the `duplexscan` Home Assistant add-on
+- FTP server with separate `front` and `back` folders
+- Merging two PDFs into one document
+- Interleaving front and back sides
+- Optional reversal and 180° rotation of back sides
+- Blank page detection based on ink coverage
+- Preview with page images and keep toggle
+- Automatic saving to `/share/scans`
+- Paperless-ngx upload with retry queue
+- Persistent notifications in Home Assistant
+- Setup page with scanner profiles and FTP credentials

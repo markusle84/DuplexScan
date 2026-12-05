@@ -43,6 +43,7 @@ Scanner (profile "Back")  ──FTP──▶  /data/ftp/back   ─┘           
 - Paperless-ngx upload with retry queue
 - Persistent notifications in Home Assistant
 - Originals retained for later corrections
+- Delete jobs including their PDFs from the overview, with a confirmation dialog
 - German interface via Home Assistant ingress
 
 ## Installation

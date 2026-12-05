@@ -215,6 +215,14 @@ code {
 .table tbody tr:last-child td { border-bottom: none; }
 .table tbody tr:hover { background: var(--panel-alt); }
 
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .pill {
   display: inline-block;
   padding: 2px 9px;
@@ -353,6 +361,27 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--primary)
 .badge-content { background: var(--ok-soft); color: var(--ok); }
 .badge-blank { background: var(--danger-soft); color: var(--danger); }
 .badge-suspicious { background: var(--warn-soft); color: var(--warn); }
+
+.dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.dialog::backdrop { background: rgba(15, 20, 26, 0.55); }
+.dialog form { display: grid; gap: 14px; padding: 20px 22px; }
+.dialog h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.dialog p { margin: 0; color: var(--muted); }
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
 .steps { margin: 0; padding-left: 22px; }
 .steps li { margin: 5px 0; }

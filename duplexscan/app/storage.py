@@ -54,6 +54,9 @@ class JobStore:
             )
             tmp.replace(directory / "job.json")
 
+    def exists(self, job_id: str) -> bool:
+        return (self.job_dir(job_id) / "job.json").exists()
+
     def load(self, job_id: str) -> Job:
         path = self.job_dir(job_id) / "job.json"
         if not path.exists():

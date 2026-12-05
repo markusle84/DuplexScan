@@ -11,6 +11,10 @@
   </form>
 </div>
 
+{% if deleted %}
+<div class="banner banner-ok">Auftrag gelöscht.</div>
+{% endif %}
+
 <div class="cards">
   <div class="card">
     <span class="card-label">FTP-Server</span>
@@ -69,9 +73,14 @@
             {{ job.page_count_front }} vorne{% if job.page_count_back %}, {{ job.page_count_back }} hinten{% endif %}
           </td>
           <td class="right">
-            <a class="btn small" href="{{ ingress }}/jobs/{{ job.id }}">
-              {% if job.status == 'review' %}Prüfen{% else %}Öffnen{% endif %}
-            </a>
+            <div class="row-actions">
+              <a class="btn small" href="{{ ingress }}/jobs/{{ job.id }}">
+                {% if job.status == 'review' %}Prüfen{% else %}Öffnen{% endif %}
+              </a>
+              <button type="button" class="btn small danger delete-job"
+                      data-url="{{ ingress }}/jobs/{{ job.id }}/delete"
+                      data-title="{{ job.created_at|dt }}">Löschen</button>
+            </div>
           </td>
         </tr>
         {% endfor %}
@@ -101,4 +110,43 @@
     <a href="{{ ingress }}/setup">Scanner einrichten</a>
   </p>
 </section>
+
+<dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title">
+  <form method="post" id="delete-form">
+    <h2 id="delete-title">Auftrag löschen?</h2>
+    <p>
+      Der Auftrag vom <strong id="delete-label"></strong> wird endgültig gelöscht:
+      Arbeitsdateien und – falls bereits erzeugt – das fertige PDF in
+      <code>{{ settings.output_dir }}</code>. Das kann nicht rückgängig gemacht
+      werden.
+    </p>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="delete-cancel">Abbrechen</button>
+      <button type="submit" class="btn danger">Endgültig löschen</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  (function () {
+    const dialog = document.getElementById('delete-dialog');
+    const form = document.getElementById('delete-form');
+    const label = document.getElementById('delete-label');
+    document.querySelectorAll('.delete-job').forEach(function (button) {
+      button.addEventListener('click', function () {
+        form.action = button.dataset.url;
+        label.textContent = button.dataset.title;
+        dialog.showModal();
+      });
+    });
+    document.getElementById('delete-cancel').addEventListener('click', function () {
+      dialog.close();
+    });
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) {
+        dialog.close();
+      }
+    });
+  })();
+</script>
 {% endblock %}

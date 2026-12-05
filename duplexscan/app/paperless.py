@@ -121,6 +121,14 @@ class PaperlessQueue:
             self._save()
         self._wake.set()
 
+    def cancel(self, job_id: str) -> None:
+        """Entfernt noch ausstehende Uploads eines gelöschten Auftrags."""
+        with self._lock:
+            remaining = [entry for entry in self._entries if entry.get("job_id") != job_id]
+            if len(remaining) != len(self._entries):
+                self._entries = remaining
+                self._save()
+
     def _loop(self) -> None:
         while self._running:
             self._wake.wait(timeout=30)

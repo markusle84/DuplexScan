@@ -202,6 +202,7 @@ def index(request: Request):
             last_activity=manager.last_activity,
             settings=settings,
             host_ip=detect_host_ip(),
+            deleted=request.query_params.get("deleted"),
         ),
     )
 
@@ -307,6 +308,15 @@ def job_discard(request: Request, job_id: str):
     except KeyError:
         raise HTTPException(status_code=404, detail="Auftrag nicht gefunden") from None
     return _redirect(request, "/")
+
+
+@app.post("/jobs/{job_id}/delete")
+def job_delete(request: Request, job_id: str):
+    try:
+        request.app.state.manager.delete(job_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Auftrag nicht gefunden") from None
+    return _redirect(request, "/?deleted=1")
 
 
 @app.post("/jobs/{job_id}/attach")

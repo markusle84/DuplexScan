@@ -44,6 +44,7 @@ Scanner (Profil "Hinten") ──FTP──▶  /data/ftp/back   ─┘           
 - Paperless-ngx-Upload mit Wiederholungsqueue
 - Persistente Benachrichtigungen in Home Assistant
 - Aufbewahrung der Originale für spätere Korrekturen
+- Aufträge inklusive PDFs über die Übersicht löschen, mit Bestätigungsdialog
 - Deutsche Oberfläche über Home-Assistant-Ingress
 
 ## Installation

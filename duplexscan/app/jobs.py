@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import threading
 import time
@@ -200,16 +201,25 @@ class JobManager:
             job = self.store.load(job_id)
             job = self._analyze_job(job)
             reasons = self._hold_reasons(job)
+            with self._lock:
+                if not self.store.exists(job_id):
+                    log.info("Auftrag %s wurde während der Verarbeitung gelöscht", job_id)
+                    return
+                if reasons:
+                    job.status = "review"
+                    job.note = "; ".join(reasons)
+                    self.store.save(job)
+                else:
+                    job.status = "processing"
+                    self.store.save(job)
             if reasons:
-                job.status = "review"
-                job.note = "; ".join(reasons)
-                self.store.save(job)
                 self._notify_hold(job, reasons)
             else:
-                job.status = "processing"
-                self.store.save(job)
                 self.finalize(job.id)
         except Exception as exc:
+            if not self.store.exists(job_id):
+                log.info("Auftrag %s wurde während der Verarbeitung gelöscht", job_id)
+                return
             log.exception("Auftrag %s konnte nicht verarbeitet werden", job_id)
             try:
                 job = self.store.load(job_id)
@@ -408,6 +418,27 @@ class JobManager:
             self.store.save(job)
         dismiss(f"duplexscan_job_{job_id}")
         return job
+
+    def delete(self, job_id: str) -> None:
+        """Löscht einen Auftrag samt Originalen und fertigem PDF endgültig."""
+        if not re.fullmatch(r"[0-9A-Za-z_-]+", job_id):
+            raise KeyError(job_id)
+        with self._lock:
+            job = self.store.load(job_id)
+            if self.paperless is not None:
+                self.paperless.cancel(job_id)
+            if job.output_path:
+                try:
+                    Path(job.output_path).unlink(missing_ok=True)
+                except OSError:
+                    log.warning(
+                        "Ergebnis-PDF konnte nicht gelöscht werden: %s",
+                        job.output_path,
+                        exc_info=True,
+                    )
+            self.store.delete(job_id)
+        dismiss(f"duplexscan_job_{job_id}")
+        log.info("Auftrag %s gelöscht", job_id)
 
     # ------------------------------------------------------------------ Watch
 

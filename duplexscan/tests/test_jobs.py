@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 from pathlib import Path
 
 import pymupdf
+import pytest
 
 from app.config import Paths, Settings
 from app.jobs import JobManager
@@ -234,3 +236,65 @@ def test_discard(tmp_path: Path) -> None:
     job = wait_for(lambda: next((item for item in store.list() if item.status == "saved"), None))
     discarded = manager.discard(job.id)
     assert discarded.status == "discarded"
+
+
+def test_delete_removes_job_files_and_output(tmp_path: Path) -> None:
+    manager, store, _, paths = make_manager(tmp_path)
+    make_pdf(paths.inbox / "front" / "V1.pdf", ["F1"])
+    make_pdf(paths.inbox / "back" / "H1.pdf", ["B1"])
+    manager.try_pair()
+    job = wait_for(lambda: next((item for item in store.list() if item.status == "saved"), None))
+    output = Path(job.output_path)
+    assert output.exists()
+
+    manager.delete(job.id)
+
+    assert store.list() == []
+    assert not store.job_dir(job.id).exists()
+    assert not output.exists()
+
+
+def test_delete_review_job(tmp_path: Path) -> None:
+    manager, store, _, paths = make_manager(tmp_path, calibrated=False)
+    make_pdf(paths.inbox / "front" / "V1.pdf", ["F1"])
+    make_pdf(paths.inbox / "back" / "H1.pdf", ["B1"])
+    manager.try_pair()
+    job = wait_for(lambda: next((item for item in store.list() if item.status == "review"), None))
+
+    manager.delete(job.id)
+
+    assert store.list() == []
+    assert not store.job_dir(job.id).exists()
+
+
+def test_delete_unknown_job_raises(tmp_path: Path) -> None:
+    manager, _, _, _ = make_manager(tmp_path)
+    with pytest.raises(KeyError):
+        manager.delete("000000000000")
+    with pytest.raises(KeyError):
+        manager.delete("../outside")
+
+
+def test_delete_processing_job_does_not_resurrect(tmp_path: Path, monkeypatch) -> None:
+    manager, store, _, _ = make_manager(tmp_path)
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow_analyze(job):
+        started.set()
+        release.wait(5)
+        return job
+
+    monkeypatch.setattr(manager, "_analyze_job", slow_analyze)
+    job = store.create(None, None, {})
+    thread = threading.Thread(target=manager._process, args=(job.id,), daemon=True)
+    thread.start()
+    assert started.wait(5)
+
+    manager.delete(job.id)
+    release.set()
+    thread.join(5)
+
+    assert not thread.is_alive()
+    assert store.list() == []
+    assert not store.job_dir(job.id).exists()

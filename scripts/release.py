@@ -23,6 +23,7 @@ CONFIG = ROOT / "duplexscan" / "config.yaml"
 APP_INIT = ROOT / "duplexscan" / "app" / "__init__.py"
 APP_CONFIG = ROOT / "duplexscan" / "app" / "config.py"
 CHANGELOG = ROOT / "CHANGELOG.md"
+ADDON_CHANGELOG = ROOT / "duplexscan" / "CHANGELOG.md"
 
 GIT_NAME = "markusle84"
 GIT_EMAIL = "64356478+markusle84@users.noreply.github.com"
@@ -65,19 +66,21 @@ def write_version(version: str) -> None:
 
 def update_changelog(version: str, notes: str | None) -> None:
     text = CHANGELOG.read_text(encoding="utf-8")
-    if re.search(rf"^## \[{re.escape(version)}\]", text, re.MULTILINE):
-        return
-    section = (
-        f"## [{version}] - {dt.date.today().isoformat()}\n\n"
-        "### Changed\n\n"
-        f"- {notes.strip() if notes else 'Bug fixes and improvements.'}\n\n"
-    )
-    marker = re.search(r"^## \[", text, re.MULTILINE)
-    if marker:
-        text = text[: marker.start()] + section + text[marker.start() :]
-    else:
-        text = text.rstrip() + "\n\n" + section
-    CHANGELOG.write_text(text, encoding="utf-8")
+    if not re.search(rf"^## \[{re.escape(version)}\]", text, re.MULTILINE):
+        section = (
+            f"## [{version}] - {dt.date.today().isoformat()}\n\n"
+            "### Changed\n\n"
+            f"- {notes.strip() if notes else 'Bug fixes and improvements.'}\n\n"
+        )
+        marker = re.search(r"^## \[", text, re.MULTILINE)
+        if marker:
+            text = text[: marker.start()] + section + text[marker.start() :]
+        else:
+            text = text.rstrip() + "\n\n" + section
+        CHANGELOG.write_text(text, encoding="utf-8")
+
+    # The Supervisor reads the changelog from the add-on folder, not the repo root.
+    ADDON_CHANGELOG.write_text(text, encoding="utf-8")
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:

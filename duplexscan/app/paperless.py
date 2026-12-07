@@ -16,6 +16,35 @@ from .storage import JobStore
 log = logging.getLogger(__name__)
 
 
+def describe_paperless_error(exc: BaseException) -> str:
+    """Übersetzt typische Paperless-Verbindungsfehler in einen Hinweis."""
+    message = str(exc).strip() or exc.__class__.__name__
+    lowered = message.lower()
+    if "wrong_version_number" in lowered or "wrong version number" in lowered:
+        return (
+            "Paperless-URL prüfen: Der Server antwortet auf HTTPS mit HTTP. "
+            "Im lokalen Netz meist http://<host>:8000 oder den HTTPS-Reverse-Proxy "
+            f"verwenden. ({message})"
+        )
+    if "certificate_verify_failed" in lowered or "certificate verify failed" in lowered:
+        return (
+            "Paperless-TLS-Zertifikat nicht vertrauenswürdig. Bitte den Hostnamen "
+            f"des Reverse-Proxys verwenden. ({message})"
+        )
+    if isinstance(exc, httpx.TimeoutException):
+        return (
+            "Zeitüberschreitung bei der Verbindung zu Paperless. "
+            f"URL und Netzwerk prüfen. ({message})"
+        )
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        if status in (401, 403):
+            return f"Paperless lehnt den Zugriff ab (HTTP {status}). API-Token prüfen. ({message})"
+        if status == 404:
+            return f"Paperless-URL oder API-Pfad nicht gefunden (HTTP 404). URL prüfen. ({message})"
+    return message
+
+
 def upload_pdf(settings: Settings, path: str | Path, title: str) -> Any:
     base = settings.paperless_url.rstrip("/")
     if not base or not settings.paperless_token:
@@ -63,6 +92,13 @@ def ensure_tag(base: str, headers: dict[str, str], name: str) -> int | None:
         )
         if response.status_code in (200, 201):
             return response.json().get("id")
+    except httpx.HTTPError as exc:
+        # Der Upload meldet den Fehler ohnehin; Details bleiben auf DEBUG.
+        log.debug(
+            "Paperless-Tag konnte nicht ermittelt werden: %s",
+            describe_paperless_error(exc),
+            exc_info=True,
+        )
     except Exception:
         log.warning("Paperless-Tag konnte nicht ermittelt werden", exc_info=True)
     return None
@@ -159,15 +195,17 @@ class PaperlessQueue:
                     self._save()
             log.info("Paperless-Upload erfolgreich: %s", task)
         except Exception as exc:
-            log.warning("Paperless-Upload fehlgeschlagen: %s", exc)
+            message = describe_paperless_error(exc)
+            log.warning("Paperless-Upload fehlgeschlagen: %s", message)
+            log.debug("Details zum Paperless-Upload-Fehler", exc_info=True)
             entry["attempts"] = int(entry.get("attempts", 0)) + 1
             delay = min(900, 15 * (2 ** min(entry["attempts"], 6)))
             entry["next"] = time.time() + delay
             with self._lock:
                 self._save()
-            if entry["attempts"] >= 8:
+            if entry["attempts"] == 8:
                 notify(
                     "DuplexScan: Paperless-Fehler",
-                    f"Upload für `{entry['path']}` ist mehrfach fehlgeschlagen: {exc}",
+                    f"Upload für `{entry['path']}` ist mehrfach fehlgeschlagen: {message}",
                     f"duplexscan_paperless_{entry['job_id']}",
                 )

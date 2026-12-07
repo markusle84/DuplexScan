@@ -4,6 +4,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from dataclasses import fields, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from .config import (
     default_paths,
     load_settings,
     save_settings,
+    validate_paperless_url,
 )
 from .ftp_server import FtpServer
 from .jobs import JobManager
@@ -361,7 +363,12 @@ def settings_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="settings.html",
-        context=_context(request, settings=settings, saved=request.query_params.get("saved")),
+        context=_context(
+            request,
+            settings=settings,
+            saved=request.query_params.get("saved"),
+            error=None,
+        ),
     )
 
 
@@ -392,37 +399,54 @@ async def settings_save(request: Request):
         settings.pasv_address,
     )
 
-    settings.ftp_user = str(form.get("ftp_user", settings.ftp_user))
+    candidate = replace(settings)
+    candidate.ftp_user = str(form.get("ftp_user", candidate.ftp_user))
     password = str(form.get("ftp_password", "") or "")
     if password:
-        settings.ftp_password = password
-    settings.ftp_port = _form_int(form, "ftp_port", settings.ftp_port)
-    settings.pasv_min_port = _form_int(form, "pasv_min_port", settings.pasv_min_port)
-    settings.pasv_max_port = _form_int(form, "pasv_max_port", settings.pasv_max_port)
-    settings.pasv_address = str(form.get("pasv_address", "") or "")
-    settings.output_dir = str(form.get("output_dir", settings.output_dir))
-    settings.filename_prefix = str(form.get("filename_prefix", settings.filename_prefix))
-    settings.reverse_backs = form.get("reverse_backs") == "on"
-    settings.rotate_backs = _form_int(form, "rotate_backs", settings.rotate_backs)
-    settings.blank_threshold = _form_float(form, "blank_threshold", settings.blank_threshold)
-    settings.suspicious_threshold = _form_float(
-        form, "suspicious_threshold", settings.suspicious_threshold
+        candidate.ftp_password = password
+    candidate.ftp_port = _form_int(form, "ftp_port", candidate.ftp_port)
+    candidate.pasv_min_port = _form_int(form, "pasv_min_port", candidate.pasv_min_port)
+    candidate.pasv_max_port = _form_int(form, "pasv_max_port", candidate.pasv_max_port)
+    candidate.pasv_address = str(form.get("pasv_address", "") or "")
+    candidate.output_dir = str(form.get("output_dir", candidate.output_dir))
+    candidate.filename_prefix = str(form.get("filename_prefix", candidate.filename_prefix))
+    candidate.reverse_backs = form.get("reverse_backs") == "on"
+    candidate.rotate_backs = _form_int(form, "rotate_backs", candidate.rotate_backs)
+    candidate.blank_threshold = _form_float(
+        form, "blank_threshold", candidate.blank_threshold
     )
-    settings.blank_detection_enabled = form.get("blank_detection_enabled") == "on"
-    settings.auto_save = form.get("auto_save") == "on"
-    settings.single_sided_timeout = _form_int(
-        form, "single_sided_timeout", settings.single_sided_timeout
+    candidate.suspicious_threshold = _form_float(
+        form, "suspicious_threshold", candidate.suspicious_threshold
     )
-    settings.paperless_enabled = form.get("paperless_enabled") == "on"
-    settings.paperless_url = str(form.get("paperless_url", settings.paperless_url) or "")
-    settings.paperless_tag = str(form.get("paperless_tag", settings.paperless_tag) or "")
+    candidate.blank_detection_enabled = form.get("blank_detection_enabled") == "on"
+    candidate.auto_save = form.get("auto_save") == "on"
+    candidate.single_sided_timeout = _form_int(
+        form, "single_sided_timeout", candidate.single_sided_timeout
+    )
+    candidate.paperless_enabled = form.get("paperless_enabled") == "on"
+    candidate.paperless_url = str(form.get("paperless_url", candidate.paperless_url) or "")
+    candidate.paperless_tag = str(form.get("paperless_tag", candidate.paperless_tag) or "")
     token = str(form.get("paperless_token", "") or "")
     if token:
-        settings.paperless_token = token
+        candidate.paperless_token = token
     if form.get("paperless_token_clear") == "on":
-        settings.paperless_token = ""
-    settings.retention_days = _form_int(form, "retention_days", settings.retention_days)
-    settings.normalize()
+        candidate.paperless_token = ""
+    candidate.retention_days = _form_int(form, "retention_days", candidate.retention_days)
+    candidate.normalize()
+
+    error = validate_paperless_url(
+        candidate.paperless_url, enabled=candidate.paperless_enabled
+    )
+    if error:
+        return templates.TemplateResponse(
+            request=request,
+            name="settings.html",
+            status_code=400,
+            context=_context(request, settings=candidate, saved=None, error=error),
+        )
+
+    for setting_field in fields(Settings):
+        setattr(settings, setting_field.name, getattr(candidate, setting_field.name))
     save_settings(request.app.state.paths, settings)
 
     new_ftp = (

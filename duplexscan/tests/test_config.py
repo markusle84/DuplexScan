@@ -3,7 +3,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from app.config import Paths, Settings, load_settings, public_settings, save_settings
+import pytest
+
+from app.config import (
+    Paths,
+    Settings,
+    load_settings,
+    public_settings,
+    save_settings,
+    validate_paperless_url,
+)
 
 
 def make_paths(tmp_path: Path) -> Paths:
@@ -281,3 +290,43 @@ def test_normalize_keeps_values_sane() -> None:
     assert settings.single_sided_timeout == 0
     assert settings.retention_days == 0
     assert settings.filename_prefix == "evil-name"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://paperless.local:8000",
+        "https://paperless.example.com",
+        "http://192.168.1.20:8000/paperless",
+        "HTTP://PAPERLESS.LOCAL:8000",
+    ],
+)
+def test_validate_paperless_url_accepts_valid_urls(url: str) -> None:
+    assert validate_paperless_url(url, enabled=True) is None
+
+
+@pytest.mark.parametrize(
+    ("url", "message"),
+    [
+        ("paperless.local:8000", "http:// oder https://"),
+        ("ftp://paperless.local", "http:// oder https://"),
+        ("http://", "Hostnamen"),
+        ("http:///api", "Hostnamen"),
+        ("http://user:secret@paperless.local", "Token-Feld"),
+        ("http://paperless.local:8000?token=x", "Parameter"),
+        ("http://paperless.local:8000#frag", "Parameter"),
+        ("http://paperless.local:abc", "Port"),
+        ("http://paperless local", "Leerzeichen"),
+    ],
+)
+def test_validate_paperless_url_rejects_invalid_urls(url: str, message: str) -> None:
+    error = validate_paperless_url(url, enabled=True)
+    assert error is not None
+    assert message in error
+
+
+def test_validate_paperless_url_requires_url_when_enabled() -> None:
+    assert validate_paperless_url("", enabled=False) is None
+    error = validate_paperless_url("  ", enabled=True)
+    assert error is not None
+    assert "keine URL" in error

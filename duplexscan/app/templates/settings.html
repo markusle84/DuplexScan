@@ -8,6 +8,10 @@
   </div>
 </div>
 
+{% if error %}
+<div class="banner banner-error">{{ error }}</div>
+{% endif %}
+
 {% if saved %}
 <div class="banner banner-ok">Einstellungen gespeichert.</div>
 {% endif %}
@@ -165,6 +169,7 @@
         <span>URL</span>
         <input type="url" name="paperless_url" value="{{ settings.paperless_url }}"
                placeholder="http://paperless.local:8000">
+        <small>Meist <code>http://&lt;host&gt;:8000</code>. HTTPS nur über einen Reverse Proxy.</small>
       </label>
       <label class="field">
         <span>Token</span>

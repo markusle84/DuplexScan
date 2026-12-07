@@ -8,6 +8,7 @@ import secrets
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 log = logging.getLogger(__name__)
 
@@ -140,6 +141,31 @@ def _as_float(value: Any, default: float, low: float, high: float) -> float:
     except (TypeError, ValueError):
         return default
     return max(low, min(high, result))
+
+
+def validate_paperless_url(url: str, *, enabled: bool = False) -> str | None:
+    """Prüft die Paperless-Basis-URL und gibt eine Fehlermeldung zurück."""
+    value = (url or "").strip()
+    if not value:
+        if enabled:
+            return "Paperless-Upload ist aktiviert, aber es ist keine URL hinterlegt."
+        return None
+    if any(character.isspace() for character in value):
+        return "Die Paperless-URL darf keine Leerzeichen enthalten."
+    try:
+        parts = urlsplit(value)
+        _ = parts.port
+    except ValueError:
+        return "Die Paperless-URL enthält einen ungültigen Port."
+    if parts.scheme not in {"http", "https"}:
+        return "Die Paperless-URL muss mit http:// oder https:// beginnen."
+    if not parts.hostname:
+        return "Die Paperless-URL enthält keinen gültigen Hostnamen."
+    if parts.username is not None or parts.password is not None:
+        return "Zugangsdaten gehören nicht in die URL. Bitte das Token-Feld verwenden."
+    if parts.query or parts.fragment:
+        return "Die Paperless-URL darf keine Parameter oder Fragmente enthalten."
+    return None
 
 
 def _read_json(path: Path) -> dict[str, Any]:

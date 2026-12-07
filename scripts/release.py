@@ -64,23 +64,36 @@ def write_version(version: str) -> None:
     replace_once(APP_CONFIG, r'APP_VERSION = "[^"]*"', f'APP_VERSION = "{version}"')
 
 
+def render_changelog(text: str, version: str, notes: str | None, today: str) -> str:
+    """Fügt eine Versionssektion ein oder benennt [Unreleased] um."""
+    if re.search(rf"^## \[{re.escape(version)}\]", text, re.MULTILINE):
+        return text
+
+    unreleased = re.search(r"^## \[Unreleased\][^\n]*(?:\n|$)", text, re.MULTILINE)
+    if unreleased:
+        # Einzelpunkte aus [Unreleased] bleiben beim Release erhalten.
+        heading = f"## [{version}] - {today}\n"
+        return text[: unreleased.start()] + heading + text[unreleased.end() :]
+
+    section = (
+        f"## [{version}] - {today}\n\n"
+        "### Changed\n\n"
+        f"- {notes.strip() if notes else 'Bug fixes and improvements.'}\n\n"
+    )
+    marker = re.search(r"^## \[", text, re.MULTILINE)
+    if marker:
+        return text[: marker.start()] + section + text[marker.start() :]
+    return text.rstrip() + "\n\n" + section
+
+
 def update_changelog(version: str, notes: str | None) -> None:
     text = CHANGELOG.read_text(encoding="utf-8")
-    if not re.search(rf"^## \[{re.escape(version)}\]", text, re.MULTILINE):
-        section = (
-            f"## [{version}] - {dt.date.today().isoformat()}\n\n"
-            "### Changed\n\n"
-            f"- {notes.strip() if notes else 'Bug fixes and improvements.'}\n\n"
-        )
-        marker = re.search(r"^## \[", text, re.MULTILINE)
-        if marker:
-            text = text[: marker.start()] + section + text[marker.start() :]
-        else:
-            text = text.rstrip() + "\n\n" + section
-        CHANGELOG.write_text(text, encoding="utf-8")
+    updated = render_changelog(text, version, notes, dt.date.today().isoformat())
+    if updated != text:
+        CHANGELOG.write_text(updated, encoding="utf-8")
 
     # The Supervisor reads the changelog from the add-on folder, not the repo root.
-    ADDON_CHANGELOG.write_text(text, encoding="utf-8")
+    ADDON_CHANGELOG.write_text(updated, encoding="utf-8")
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:

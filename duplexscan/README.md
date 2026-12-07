@@ -24,6 +24,8 @@ directly to Paperless-ngx.
 - Keep "Skip blank pages" **off** on the scanner.
 - The passive ports `30000`–`30009` must be published.
 - FTP access is unencrypted and intended for the local network.
+- For Paperless-ngx use the full URL with scheme, usually
+  `http://<host>:8000`. `https://` is only needed behind a reverse proxy.
 
 The full documentation is available in the
 [repository](https://github.com/markusle84/DuplexScan).

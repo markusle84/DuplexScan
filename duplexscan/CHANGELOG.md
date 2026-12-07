@@ -2,6 +2,21 @@
 
 All notable changes to this project.
 
+## [Unreleased]
+
+### Added
+
+- Paperless URL validation in the settings, with clear messages for missing schemes, invalid hosts, credentials in the URL, and invalid ports.
+
+### Changed
+
+- Paperless connection errors now name the likely cause, such as HTTPS against a plain HTTP port, and include a concrete URL hint.
+- Paperless tag lookup failures no longer log a full warning traceback on every retry.
+
+### Fixed
+
+- The Paperless failure notification is sent once after eight attempts instead of on every subsequent retry.
+
 ## [0.2.0] - 2026-12-05
 
 ### Changed

@@ -23,6 +23,8 @@ geht das PDF direkt an Paperless-ngx.
 - „Leerseiten überspringen“ am Scanner **aus** lassen.
 - Die Passiv-Ports `30000`–`30009` müssen veröffentlicht sein.
 - Der FTP-Zugang ist unverschlüsselt und für das lokale Netz gedacht.
+- Für Paperless-ngx die vollständige URL mit Schema verwenden, meist
+  `http://<host>:8000`. `https://` ist nur hinter einem Reverse Proxy nötig.
 
 Die vollständige Dokumentation steht im
 [Repository](https://github.com/markusle84/DuplexScan).

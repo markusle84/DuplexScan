@@ -135,7 +135,27 @@ The most important options can be changed in the interface:
 | `auto_save` | `true` | Save automatically |
 | `single_sided_timeout` | `15` | Minutes without back sides before a notification |
 | `paperless_enabled` | `false` | Upload to Paperless-ngx |
+| `paperless_url` | empty | Paperless base URL, usually `http://<host>:8000` |
+| `paperless_tag` | empty | Optional tag for uploaded documents |
 | `retention_days` | `30` | Retention of the originals |
+
+### Paperless-ngx
+
+Enable **Upload** in the settings and enter the full URL including the scheme:
+
+- Local Paperless-ngx, usually `http://paperless.local:8000` or
+  `http://192.168.1.20:8000`. Port 8000 is plain HTTP.
+- Only use `https://…` when Paperless is behind a reverse proxy that terminates
+  TLS, and enter the proxy hostname.
+
+The API token is created in Paperless under **Settings → API tokens**. The
+optional tag is created automatically if it does not exist. Failed uploads stay
+in a persistent retry queue; after eight attempts you receive one persistent
+notification in Home Assistant.
+
+If the log shows `SSL: WRONG_VERSION_NUMBER`, the URL very likely uses `https://`
+against an HTTP port. Correct the URL to `http://<host>:8000` or use the HTTPS
+address of the reverse proxy.
 
 The interface is the authoritative source. Settings are stored in
 `/data/settings.json` and survive restarts and add-on updates. If you change an

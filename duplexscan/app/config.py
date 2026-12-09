@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 
 APP_SLUG = "duplexscan"
 APP_NAME = "DuplexScan"
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
 
 _OPTIONS_SNAPSHOT = "_options_snapshot"
 _MISSING = object()

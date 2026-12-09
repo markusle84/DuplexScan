@@ -153,7 +153,9 @@ Schema ein:
 Den API-Token erzeugst du in Paperless unter **Einstellungen → API-Tokens**. Der
 optionale Tag wird automatisch angelegt, falls er fehlt. Fehlgeschlagene Uploads
 bleiben in einer persistenten Wiederholungsqueue; nach acht Versuchen erhältst du
-eine einmalige persistente Meldung in Home Assistant.
+eine einmalige persistente Meldung in Home Assistant. Mit **Verbindung testen**
+in den Einstellungen prüfst du URL und API-Token, ohne zu speichern; der Test
+legt keinen Tag an.
 
 Steht im Log `SSL: WRONG_VERSION_NUMBER`, spricht die URL sehr wahrscheinlich
 `https://` mit einem HTTP-Port an. Korrigiere sie auf `http://<host>:8000` oder

@@ -107,3 +107,133 @@ def test_settings_save_normalizes_paperless_url(tmp_path: Path) -> None:
             assert app.state.settings.paperless_url == "http://paperless.local:8000"
 
     asyncio.run(scenario())
+
+
+def test_paperless_test_uses_form_values_without_saving(
+    tmp_path: Path, monkeypatch
+) -> None:
+    async def scenario() -> None:
+        client, _ = make_client(tmp_path)
+        async with client:
+            settings = app.state.settings
+            settings.paperless_url = "http://saved.local:8000"
+            settings.paperless_token = "stored-token"
+            settings.paperless_tag = "SavedTag"
+            calls: dict = {}
+
+            def fake_check(base, token, tag=""):
+                calls.update({"base": base, "token": token, "tag": tag})
+                return True, "URL und Token sind gültig."
+
+            monkeypatch.setattr("app.main.check_paperless_connection", fake_check)
+
+            response = await client.post(
+                "/settings/paperless/test",
+                data={
+                    "paperless_url": "http://paperless.local:8000/",
+                    "paperless_token": "form-token",
+                },
+            )
+
+            assert response.status_code == 200
+            assert response.json() == {"ok": True, "message": "URL und Token sind gültig."}
+            assert calls == {
+                "base": "http://paperless.local:8000",
+                "token": "form-token",
+                "tag": "SavedTag",
+            }
+            assert settings.paperless_url == "http://saved.local:8000"
+            assert settings.paperless_token == "stored-token"
+            assert settings.paperless_tag == "SavedTag"
+
+    asyncio.run(scenario())
+
+
+def test_paperless_test_falls_back_to_stored_token(
+    tmp_path: Path, monkeypatch
+) -> None:
+    async def scenario() -> None:
+        client, _ = make_client(tmp_path)
+        async with client:
+            app.state.settings.paperless_token = "stored-token"
+            calls: dict = {}
+
+            def fake_check(base, token, tag=""):
+                calls.update({"token": token, "tag": tag})
+                return True, "URL und Token sind gültig."
+
+            monkeypatch.setattr("app.main.check_paperless_connection", fake_check)
+
+            response = await client.post(
+                "/settings/paperless/test",
+                data={"paperless_url": "http://paperless.local:8000"},
+            )
+
+            assert response.status_code == 200
+            assert calls["token"] == "stored-token"
+
+    asyncio.run(scenario())
+
+
+def test_paperless_test_respects_token_clear(tmp_path: Path, monkeypatch) -> None:
+    async def scenario() -> None:
+        client, _ = make_client(tmp_path)
+        async with client:
+            app.state.settings.paperless_token = "stored-token"
+            calls: list = []
+            monkeypatch.setattr(
+                "app.main.check_paperless_connection",
+                lambda *args, **kwargs: calls.append(args) or (True, "ok"),
+            )
+
+            response = await client.post(
+                "/settings/paperless/test",
+                data={
+                    "paperless_url": "http://paperless.local:8000",
+                    "paperless_token_clear": "on",
+                },
+            )
+
+            assert response.status_code == 400
+            assert response.json()["message"] == "Kein API-Token hinterlegt."
+            assert calls == []
+
+    asyncio.run(scenario())
+
+
+def test_paperless_test_rejects_invalid_url(tmp_path: Path, monkeypatch) -> None:
+    async def scenario() -> None:
+        client, _ = make_client(tmp_path)
+        async with client:
+            calls: list = []
+            monkeypatch.setattr(
+                "app.main.check_paperless_connection",
+                lambda *args, **kwargs: calls.append(args) or (True, "ok"),
+            )
+
+            response = await client.post(
+                "/settings/paperless/test",
+                data={
+                    "paperless_url": "paperless.local:8000",
+                    "paperless_token": "token",
+                },
+            )
+
+            assert response.status_code == 400
+            assert "http:// oder https://" in response.json()["message"]
+            assert calls == []
+
+    asyncio.run(scenario())
+
+
+def test_settings_page_contains_paperless_test_button(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        client, _ = make_client(tmp_path)
+        async with client:
+            response = await client.get("/settings")
+
+            assert response.status_code == 200
+            assert 'id="paperless-test"' in response.text
+            assert 'data-url="/settings/paperless/test"' in response.text
+
+    asyncio.run(scenario())

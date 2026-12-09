@@ -193,6 +193,11 @@
       </label>
       {% endif %}
     </div>
+    <div class="actions">
+      <button type="button" class="btn" id="paperless-test"
+              data-url="{{ ingress }}/settings/paperless/test">Verbindung testen</button>
+      <span id="paperless-test-result" class="test-result" role="status" aria-live="polite"></span>
+    </div>
   </section>
 
   <div class="actions sticky">
@@ -226,6 +231,31 @@
       syncBlankSetting(blankToggle.checked);
     });
     syncBlankSetting(false);
+  }
+
+  const paperlessTest = document.getElementById('paperless-test');
+  const paperlessResult = document.getElementById('paperless-test-result');
+  if (paperlessTest && paperlessResult) {
+    paperlessTest.addEventListener('click', async function () {
+      paperlessTest.disabled = true;
+      paperlessResult.className = 'test-result';
+      paperlessResult.textContent = 'Prüfe Verbindung …';
+      try {
+        const response = await fetch(paperlessTest.dataset.url, {
+          method: 'POST',
+          body: new FormData(paperlessTest.form),
+          headers: { 'Accept': 'application/json' },
+        });
+        const data = await response.json();
+        paperlessResult.textContent = data.message || 'Unbekannte Antwort.';
+        paperlessResult.classList.add(data.ok ? 'test-ok' : 'test-error');
+      } catch (error) {
+        paperlessResult.textContent = 'Test fehlgeschlagen: ' + error.message;
+        paperlessResult.classList.add('test-error');
+      } finally {
+        paperlessTest.disabled = false;
+      }
+    });
   }
 </script>
 {% endblock %}

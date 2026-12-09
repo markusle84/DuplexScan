@@ -151,7 +151,8 @@ Enable **Upload** in the settings and enter the full URL including the scheme:
 The API token is created in Paperless under **Settings → API tokens**. The
 optional tag is created automatically if it does not exist. Failed uploads stay
 in a persistent retry queue; after eight attempts you receive one persistent
-notification in Home Assistant.
+notification in Home Assistant. Use **Test connection** in the settings to check
+the URL and API token without saving; the test does not create the tag.
 
 If the log shows `SSL: WRONG_VERSION_NUMBER`, the URL very likely uses `https://`
 against an HTTP port. Correct the URL to `http://<host>:8000` or use the HTTPS

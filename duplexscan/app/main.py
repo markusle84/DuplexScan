@@ -29,7 +29,7 @@ from .jobs import JobManager
 from .models import Job, Page
 from .network import detect_host_ip
 from .notify import notify
-from .paperless import PaperlessQueue
+from .paperless import PaperlessQueue, check_paperless_connection
 from .pipeline import render_page_png
 from .storage import JobStore
 
@@ -460,6 +460,31 @@ async def settings_save(request: Request):
     if new_ftp != old_ftp:
         request.app.state.restart_ftp()
     return _redirect(request, "/settings?saved=1")
+
+
+@app.post("/settings/paperless/test")
+async def paperless_test(request: Request):
+    settings: Settings = request.app.state.settings
+    form = await request.form()
+    url = str(form.get("paperless_url", settings.paperless_url) or "")
+    error = validate_paperless_url(url, enabled=True)
+    if error:
+        return JSONResponse({"ok": False, "message": error}, status_code=400)
+    url = url.strip().rstrip("/")
+
+    token = str(form.get("paperless_token", "") or "").strip()
+    if form.get("paperless_token_clear") == "on":
+        token = ""
+    elif not token:
+        token = settings.paperless_token
+    if not token:
+        return JSONResponse(
+            {"ok": False, "message": "Kein API-Token hinterlegt."}, status_code=400
+        )
+
+    tag = str(form.get("paperless_tag", settings.paperless_tag) or "").strip()
+    ok, message = check_paperless_connection(url, token, tag)
+    return JSONResponse({"ok": ok, "message": message})
 
 
 @app.post("/calibration/reset")

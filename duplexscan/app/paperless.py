@@ -45,6 +45,49 @@ def describe_paperless_error(exc: BaseException) -> str:
     return message
 
 
+def check_paperless_connection(
+    base: str, token: str, tag: str = "", *, timeout: float = 10
+) -> tuple[bool, str]:
+    """Prüft URL und API-Token, ohne Einstellungen oder Tags zu verändern."""
+    headers = {"Authorization": f"Token {token}"}
+    params: dict[str, Any] = {"page_size": 1}
+    if tag:
+        params["name__iexact"] = tag
+    try:
+        response = httpx.get(
+            f"{base.rstrip('/')}/api/tags/",
+            headers=headers,
+            params=params,
+            timeout=timeout,
+            follow_redirects=True,
+        )
+    except Exception as exc:
+        return False, describe_paperless_error(exc)
+
+    if response.status_code in (401, 403):
+        return (
+            False,
+            f"Paperless lehnt den Token ab (HTTP {response.status_code}). API-Token prüfen.",
+        )
+    if response.status_code == 404:
+        return False, "Paperless-API nicht gefunden (HTTP 404). Basis-URL prüfen."
+    if response.status_code != 200:
+        return False, f"Paperless meldet HTTP {response.status_code}. URL und Token prüfen."
+
+    try:
+        payload = response.json()
+    except ValueError:
+        return False, "Paperless liefert keine gültige API-Antwort. Basis-URL prüfen."
+    results = payload.get("results", payload) if isinstance(payload, dict) else payload
+    if not isinstance(results, list):
+        return False, "Paperless liefert keine gültige API-Antwort. Basis-URL prüfen."
+    if tag:
+        if results:
+            return True, f"URL und Token sind gültig. Tag „{tag}“ ist vorhanden."
+        return True, f"URL und Token sind gültig. Tag „{tag}“ wird beim ersten Upload angelegt."
+    return True, "URL und Token sind gültig."
+
+
 def upload_pdf(settings: Settings, path: str | Path, title: str) -> Any:
     base = settings.paperless_url.rstrip("/")
     if not base or not settings.paperless_token:

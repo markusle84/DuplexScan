@@ -7,6 +7,7 @@ All notable changes to this project.
 ### Added
 
 - Paperless URL validation in the settings, with clear messages for missing schemes, invalid hosts, credentials in the URL, and invalid ports.
+- A **Test connection** button validates the Paperless URL and API token without saving or creating tags.
 
 ### Changed
 

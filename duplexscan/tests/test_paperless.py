@@ -8,7 +8,12 @@ from pathlib import Path
 import httpx
 
 from app.config import Paths, Settings
-from app.paperless import PaperlessQueue, describe_paperless_error, ensure_tag
+from app.paperless import (
+    PaperlessQueue,
+    check_paperless_connection,
+    describe_paperless_error,
+    ensure_tag,
+)
 from app.storage import JobStore
 
 
@@ -105,3 +110,102 @@ def test_queue_notifies_once_after_eight_attempts(tmp_path: Path, monkeypatch) -
     assert len(calls) == 1
     assert entry["attempts"] == 9
     assert "mehrfach fehlgeschlagen" in calls[0][1]
+
+
+def test_check_paperless_connection_accepts_valid_response(monkeypatch) -> None:
+    calls: dict = {}
+
+    def fake_get(url, **kwargs):
+        calls["url"] = url
+        calls.update(kwargs)
+        return httpx.Response(200, json={"count": 0, "results": []})
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection("http://paperless.local:8000/", "geheim")
+
+    assert ok is True
+    assert message == "URL und Token sind gültig."
+    assert calls["url"] == "http://paperless.local:8000/api/tags/"
+    assert calls["headers"]["Authorization"] == "Token geheim"
+    assert calls["params"] == {"page_size": 1}
+    assert calls["follow_redirects"] is True
+
+
+def test_check_paperless_connection_reports_existing_tag(monkeypatch) -> None:
+    def fake_get(url, **kwargs):
+        return httpx.Response(200, json={"count": 1, "results": [{"id": 7}]})
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection(
+        "http://paperless.local:8000", "geheim", "DuplexScan"
+    )
+
+    assert ok is True
+    assert "Tag „DuplexScan“ ist vorhanden" in message
+
+
+def test_check_paperless_connection_reports_missing_tag(monkeypatch) -> None:
+    def fake_get(url, **kwargs):
+        assert kwargs["params"]["name__iexact"] == "DuplexScan"
+        return httpx.Response(200, json={"count": 0, "results": []})
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection(
+        "http://paperless.local:8000", "geheim", "DuplexScan"
+    )
+
+    assert ok is True
+    assert "beim ersten Upload angelegt" in message
+
+
+def test_check_paperless_connection_rejects_bad_token(monkeypatch) -> None:
+    def fake_get(url, **kwargs):
+        return httpx.Response(401, json={"detail": "Invalid token"})
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection("http://paperless.local:8000", "falsch")
+
+    assert ok is False
+    assert "Token" in message
+
+
+def test_check_paperless_connection_rejects_missing_api(monkeypatch) -> None:
+    def fake_get(url, **kwargs):
+        return httpx.Response(404, json={"detail": "Not found"})
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection("http://paperless.local:8000", "geheim")
+
+    assert ok is False
+    assert "404" in message
+
+
+def test_check_paperless_connection_rejects_non_json(monkeypatch) -> None:
+    def fake_get(url, **kwargs):
+        return httpx.Response(200, text="<html>Login</html>")
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection("http://paperless.local:8000", "geheim")
+
+    assert ok is False
+    assert "keine gültige API-Antwort" in message
+
+
+def test_check_paperless_connection_maps_scheme_mismatch(monkeypatch) -> None:
+    def fake_get(url, **kwargs):
+        raise httpx.ConnectError(
+            "[SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1011)"
+        )
+
+    monkeypatch.setattr("app.paperless.httpx.get", fake_get)
+
+    ok, message = check_paperless_connection("https://paperless.local:8000", "geheim")
+
+    assert ok is False
+    assert "http://<host>:8000" in message

@@ -270,6 +270,10 @@ code {
 .btn.small { padding: 5px 11px; font-size: 13.5px; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
+.test-result { font-size: 13px; }
+.test-result.test-ok { color: var(--ok); }
+.test-result.test-error { color: var(--danger); }
+
 .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .actions.sticky {
   position: sticky;
